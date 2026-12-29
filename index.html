@@ -2788,7 +2788,7 @@ const TREES = [];
         if (u > 0 && d - r < 4 + 5 * Math.min(1, s / 130)) return true; if (teeDist(ln.tb, t.x, t.y) < r + (t.kind === 20 ? 1.5 : 6)) return true;
         // (Rhodes, Dec 29: Pebble's 4th) nor right behind the tee, where the camera looks over it: a tall tree there stands
         // up in the picture over the box and the golfer
-        if (t.kind !== 20) { const L = Math.hypot(dx, dy) || 1, al = ((t.x - ln.tx) * dx + (t.y - ln.ty) * dy) / L, ac = Math.abs(((t.x - ln.tx) * dy - (t.y - ln.ty) * dx) / L); if (al < 0 && al > -24 && ac < 10 + r) return true; } } return false; };
+        if (t.kind !== 20) { const L = Math.hypot(dx, dy) || 1, al = ((t.x - ln.tx) * dx + (t.y - ln.ty) * dy) / L, ac = Math.abs(((t.x - ln.tx) * dy - (t.y - ln.ty) * dx) / L); if (al < 0 && al > (r > 5 ? -50 : -24) && ac < (r > 5 ? 14 : 10) + r) return true; } } return false; };
     const drop = new Set(TREES.filter(t => inSand(t) || inLane(t) || (g17 && Math.hypot(t.x - g17.x, t.y - g17.y) < 45))); if (drop.size) { const keep = TREES.filter(t => !drop.has(t)); TREES.length = 0; TREES.push(...keep); for (const [k, L] of grid) grid.set(k, L.filter(t => !drop.has(t))); }
     globalThis.__sandTrees = drop.size; }
   TREE_GRID = grid;   // from here on the ground under the trees can be pine straw
@@ -6349,7 +6349,7 @@ const CUP = (() => { const rows = [[1, 7], [0, 9], [0, 9], [1, 7]], P = pixCanva
   rows.forEach(([x0, n], y) => { for (let x = x0; x < x0 + n; x++) P.put(x, y, y === 0 || (y === 1 && (x === 0 || x === 8)) ? wall : k); }); return P.done(); })();
 // flag and pin colors: red flags on white sticks, except Augusta's, which are yellow flags on yellow sticks like the Masters'
 // (Rhodes, Dec 28) Pebble Beach: white flags (its logo cloth is white with green); Riviera: yellow flags
-const FLAGC0 = RV || TSG ? ['#f4c91f', '#d6ab12', '#b38a0b', '#f2efe6'] : PB ? ['#e5483b', '#c63c31', '#b22e26', '#f2efe6'] : null;   // (Rhodes, Dec 29: Pebble's flags red again, on a pin white above and black below)
+const FLAGC0 = RV || TSG ? ['#f4c91f', '#d6ab12', '#b38a0b', '#f2efe6'] : PB ? ['#b30c26', '#950a20', '#78081a', '#f4f4f0'] : null;   // (Rhodes, Dec 29: Pebble's flags red again, on a pin white above and black below)
 // The pins and flags take the light of the hour like everything else: the side toward the sun in its color (red-gold at
 // dawn, warm in the evening), the side away and anything in a hill's or a tree's shadow in the cool sky light
 const PIN_SUN = TB ? [0.55, 0.62, 0.85] : CLOUDY ? [0.92, 0.92, 0.94] : DAWN ? [1.2, 0.82, 0.6] : ENV.tod === 'evening' ? [1.08, 0.95, 0.82] : ENV.tod === 'afternoon' ? [1.03, 1.0, 0.95] : [1.02, 1.0, 0.97],
@@ -6372,7 +6372,12 @@ const FLAG = (() => { const hgt = Math.round(2.13 * HZ * ART), fw = Math.round(0
   for (let y = 0; y < hgt; y++) P.put(0, y, w);
   for (let y = 0; y < fh; y++) { const len = Math.round(fw * (1 - Math.abs(y - fh / 2) / (fh / 2 + 1) * 0.35)); for (let x = 1; x <= len; x++) P.put(x, y, y > fh * 0.6 ? rd : red); }
   return P.done(); })();
-const POLE = (() => { const hgt = FLAG.height, P = pixCanvas(1, hgt); for (let y = 0; y < hgt; y++) P.put(0, y, PB && y >= hgt / 2 ? [26, 26, 26] : AU || DS ? FLAGRGB(FLAGC[3]) : [244, 244, 244]); return P.done(); })();
+// Pebble's pins (Rhodes, Dec 29, from a photo): four white and four black bands, black at the bottom and that one longer.
+// PINBANDS(f): is the point f of the way up the pin (0 = ground, 1 = top) in a black band?
+const PINW = [1.7, 1, 1, 1, 1, 1, 1, 1], PINWS = PINW.reduce((a, b) => a + b, 0);
+function PINBLACK(f) { let s = 0; for (let i = 0; i < 8; i++) { s += PINW[i] / PINWS; if (f <= s) return i % 2 === 0; } return false; }
+function pinBands(f0, f1, cb) { let s = 0; for (let i = 0; i < 8; i++) { const a = s; s += PINW[i] / PINWS; if (i % 2 === 0) cb(Math.max(f0, a), Math.min(f1, s)); } }
+const POLE = (() => { const hgt = FLAG.height, P = pixCanvas(1, hgt); for (let y = 0; y < hgt; y++) P.put(0, y, PB && PINBLACK(1 - y / (hgt - 1)) ? [22, 22, 22] : AU || DS ? FLAGRGB(FLAGC[3]) : [244, 244, 244]); return P.done(); })();
 const DOT = (() => { const P = pixCanvas(1, 1); P.put(0, 0, [8, 26, 12]); return P.done(); })();
 // a long, low-sun shadow on the ground for something `tall` meters high standing at (x, y), as a line of dark pixels
 function longShadow(x, y, tall, alpha) {   // (a smooth line now, not a row of pixels)
@@ -6395,15 +6400,15 @@ function drawPin(h) { if (globalThis.NOPINS) return;   // (the course pictures f
     if (!(s * FLAG.width >= 6 && !FAR.use())) { ctx.fillStyle = FLAGC[0]; ctx.fillRect(Math.round(sx) + w, sy - L, Math.max(4, L * 0.42), Math.max(3, L * 0.26)); }   // up close the cloth waves on the wind layer
     return; }
   if (s * DPR2 >= 1) longShadow(c.x, c.y, 2.13, 0.35);
-  if (s * FLAG.width >= 6) { const [px2, py2] = w2s(c.x, c.y), top2 = py2 - 2.13 * HZ * cam.z, pc = AU || WC || DS || TB || FLAGC0 ? FLAGC[3] : '#f4f4f4', lw = Math.max(1.2, s * 0.9), sd = pinSunSide();
+  if (s * FLAG.width >= 6) { const [px2, py2] = w2s(c.x, c.y), top2 = w2s(c.x, c.y, 2.13)[1], pc = AU || WC || DS || TB || FLAGC0 ? FLAGC[3] : '#f4f4f4', lw = Math.max(1.2, s * 0.9), sd = pinSunSide();
     ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = pinLit(pc, h, 0.25); ctx.lineWidth = lw;   // (the whole pole in the sky's light, then its sunny side)
     ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(px2, top2); ctx.stroke();
     if (pinSunAt(h) > 0.2) { const o = sd * lw * 0.22; ctx.strokeStyle = pinLit(pc, h, 0.5 + 0.5 * Math.abs(sd)); ctx.lineWidth = lw * 0.55; ctx.beginPath(); ctx.moveTo(px2 + o, py2); ctx.lineTo(px2 + o, top2); ctx.stroke(); }
-    if (PB) { ctx.strokeStyle = pinLit('#1c1c1c', h, 0.6); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(px2, (py2 + top2) / 2); ctx.stroke(); }
+    if (PB) { ctx.strokeStyle = pinLit('#161616', h, 0.6); ctx.lineWidth = lw; ctx.beginPath(); pinBands(0, 1, (a, b) => { ctx.moveTo(px2, py2 + (top2 - py2) * a); ctx.lineTo(px2, py2 + (top2 - py2) * b); }); ctx.stroke(); }
     ctx.restore(); return; }   // a smooth pin (the cloth waves on the wind layer, FLAGS)
   // zoomed out the real-size flag would vanish: keep it a few screen points big so you can always find the hole
   const [sx, sy] = w2s(c.x, c.y), top = sy - Math.max(14, 2.13 * HZ * cam.z);
-  ctx.fillStyle = pinLit(AU || DS || FLAGC0 ? FLAGC[3] : '#f4f4f4', h, 0.8); ctx.fillRect(Math.round(sx), top, 1, sy - top); if (PB) { ctx.fillStyle = pinLit('#1c1c1c', h, 0.8); ctx.fillRect(Math.round(sx), (top + sy) / 2, 1, (sy - top) / 2); }
+  ctx.fillStyle = pinLit(AU || DS || FLAGC0 ? FLAGC[3] : '#f4f4f4', h, 0.8); ctx.fillRect(Math.round(sx), top, 1, sy - top); if (PB) { ctx.fillStyle = pinLit('#161616', h, 0.8); pinBands(0, 1, (a, b) => ctx.fillRect(Math.round(sx), sy - (sy - top) * b, 1, (sy - top) * (b - a))); }
   ctx.fillStyle = pinLit(FLAGC[0], h, 0.8); ctx.fillRect(Math.round(sx) + 1, top, 6, 4);
 }
 // a wooden tee sign with the hole number in a chunky pixel font
@@ -9914,7 +9919,8 @@ function occPts() {
   if (S.mode !== 'address' || !S.proj || !S.proj.path) return []; const P = S.proj.path, n = Math.min(24, P.length), o = [];
   for (let k = 0; k < n; k++) { const p = P[Math.round(k * (P.length - 1) / Math.max(1, n - 1))]; o.push(p[0], p[1], liftAt(p[0], p[1]) + Math.max(0, p[2] - heightAt(p[0], p[1])) * HZ / HZ); }
   return o; }
-function arcLayout() { const wrap = $('#swingWrap'); let bg = document.getElementById('arcBg'), bt = document.getElementById('arcBtns');
+function arcLayout() { try { arcLayout0(); } catch (e) { try { localStorage.setItem('golf.lastErr', 'layout: ' + (e && e.message || e)); } catch (x) {} setTimeout(() => { try { arcLayout0(); } catch (x) {} }, 300); } }
+function arcLayout0() { const wrap = $('#swingWrap'); let bg = document.getElementById('arcBg'), bt = document.getElementById('arcBtns');
   if (!bg) { bg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); bg.id = 'arcBg'; $('#dock').insertBefore(bg, $('#dock').firstChild); }
   if (!bt) { bt = document.createElement('div'); bt.id = 'arcBtns'; $('#dock').appendChild(bt); }
   document.body.classList.toggle('arc', ARC.on);
@@ -10014,6 +10020,10 @@ const BEAMS = false ?   /* (Rhodes, Dec 28: no sun glare over the picture, on an
   const ok = p => p && isFinite(p.x) && isFinite(p.y);
   if (!ok(S.ball)) { const b = S.redo && S.redo.ball; if (ok(b)) S.ball = { x: b.x, y: b.y }; else return; address(); return; }
   if (!ok(S.target) || !S.proj || !S.sol) { defaultTarget(); if (!CLUBS[S.clubIdx]) autoClub(); computeProj(false); }
+  // (Rhodes, Dec 29: "Where's the swipe window?") the swing window has to be on the screen at the address: if it isn't
+  // (laid out while the phone was handing the app a wrong size), lay it out again
+  if (!$('#dock').classList.contains('min') && !$('#dock').classList.contains('hide')) { const r = $('#swingWrap').getBoundingClientRect(), Hs = window.innerHeight, Ws = window.innerWidth;
+    if (r.width < 40 || r.height < 40 || r.right < 40 || r.left > Ws - 40 || r.bottom < 40 || r.top > Hs - 40 || getComputedStyle($('#swingWrap')).display === 'none') { if (ARC.on) arcLayout(); else resize(); } }
 } catch (e) {} }, 500); }
 requestAnimationFrame(frame);
 // the main menu when the game opens (not right after you picked a course from it)
@@ -10045,19 +10055,20 @@ glc.addEventListener('webglcontextrestored', () => { markResume(); try { session
   if (after === 'home') showHome(); else if (!skip) showMenu();
   // the dark cover from the first moment of loading fades away once the menu (or the course) is ready under it
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
+addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} });
 window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ get SWING_SK() { return SWING_SK; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 04:05 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 04:20 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 04:05 PM';
+{ const mine = 'Dec 29 04:20 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
