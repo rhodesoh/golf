@@ -100,9 +100,9 @@ html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{posit
     const H = ih + extra;   /* (no automatic stretch: on the iPhone Duo the strip can't be drawn into, and stretching only hid the bottom buttons) */
     window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih, ch: r.clientHeight, H, extra, ...P };
     if (Math.abs(H - ih) > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => H }); } catch (e) {} }
-    else { r.classList.remove('pwaGap'); try { delete window.innerHeight; } catch (e) {} } };
+    else { r.classList.remove('pwaGap'); try { if (ihD) Object.defineProperty(window, 'innerHeight', ihD); } catch (e) {} } };
   window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(-240, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
-  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; try { delete window.innerHeight; } catch (e) {} fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
+  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; try { if (ihD) Object.defineProperty(window, 'innerHeight', ihD); } catch (e) {} fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
 <style>/* (Rhodes, Dec 29) as a home-screen app: the bottom buttons sit low, close to the bottom edge, and whatever strip the phone keeps below the game is the panels' dark green (the phone doesn't let a page draw there) */
 
 html.pwa,html.pwa body{background:#0b1710}
@@ -1173,7 +1173,12 @@ const LS_PEND = {}, LS_USER = new Set(); let LS_FLUSH = null, LS_TOUCHED = false
 addEventListener('pointerdown', () => { LS_TOUCHED = true; }, { capture: true, passive: true });
 addEventListener('keydown', () => { LS_TOUCHED = true; }, { capture: true, passive: true });
 try { const ls = window.localStorage, set0 = ls.setItem.bind(ls); window.__lsSet0 = set0;
-  ls.setItem = (k, v) => { try { set0(k, v); } catch (e) {} if (LS_TOUCHED && LS_SYNC(k)) { LS_USER.add(k); LS_PEND[k] = String(v); if (LS_FLUSH) LS_FLUSH(); } }; } catch (e) {}
+  // (Rhodes, Dec 29: picked the day and tees, and the game went back to the menu with the old ones: on a slow
+  // connection the account arrived late, still holding the old settings, and put them back.) What you change is also
+  // noted on the phone until it has gone up to the account, so it wins even across a reload
+  const dirty = () => { try { return JSON.parse(localStorage.getItem('golf.lsDirty') || '{}') || {}; } catch (e) { return {}; } };
+  ls.setItem = (k, v) => { try { set0(k, v); } catch (e) {} if (LS_TOUCHED && LS_SYNC(k)) { LS_USER.add(k); LS_PEND[k] = String(v); try { const d = dirty(); d[k] = String(v); set0('golf.lsDirty', JSON.stringify(d)); } catch (e) {} if (LS_FLUSH) LS_FLUSH(); } };
+  { const d = dirty(); for (const k in d) { if (!LS_SYNC(k)) continue; LS_USER.add(k); LS_PEND[k] = d[k]; try { set0(k, d[k]); } catch (e) {} } } } catch (e) {}
 let ISO = 0.5, HZ = 0.85; const YD = PHYS.YD, FT = 0.3048;   // (ISO and HZ follow the camera's tilt: see setTilt)
 // how far the swing path turns for a full hook or slice: about 13° (was 18°). A real club path for a big curve is about
 // 8°; this is halfway there from where it was, so the path turns less and a small change in the swipe curves it more.
@@ -9443,11 +9448,11 @@ function setSub(sub, hi) { if (!DS) return; if (sub === SUB) { if (hi != null) s
         for (const k of Object.keys(cl)) { if (LS_USER.has(k) || k === 'golf.course' || k === 'golf.disneySub') continue; let have = null; try { have = localStorage.getItem(k); } catch (e) {}
           if (cl[k] != null && have !== cl[k]) { miss.push(k); try { (window.__lsSet0 || localStorage.setItem.bind(localStorage))(k, cl[k]); } catch (e) {} } }   // (what's saved wins over the starting values; what you've changed since opening wins over both)
         let back = false; try { back = !!sessionStorage.getItem('golf.lsBack'); } catch (e) {}
-        if (miss.length && !playedSinceLoad && !back) { try { sessionStorage.setItem('golf.lsBack', '1'); } catch (e) {} location.reload(); return; }   // (right at the start, before you've touched anything: load again with them)
+        if (miss.length && !playedSinceLoad && !back) { try { sessionStorage.setItem('golf.lsBack', '1'); if (!$('#menu').classList.contains('show')) { sessionStorage.setItem('golf.skipMenu', '1'); if (document.body.classList.contains('home')) sessionStorage.setItem('golf.afterLoad', 'home'); } } catch (e) {} location.reload(); return; }   /* (and it comes back to where you were, not the menu) */   // (right at the start, before you've touched anything: load again with them)
         if (miss.includes('golf.player')) { PLAYER = cl['golf.player']; }
         const mine = {}; try { for (const k of LS_USER) mine[k] = localStorage.getItem(k); if (!Object.keys(cl).length) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (LS_SYNC(k)) mine[k] = localStorage.getItem(k); } } catch (e) {}   // (the first time, everything this phone has goes up)
         PREFS.ls = { ...cl, ...mine }; if (JSON.stringify(PREFS.ls) !== JSON.stringify(cl)) savePrefs({ ls: PREFS.ls });
-        let ft = null; LS_FLUSH = () => { clearTimeout(ft); ft = setTimeout(() => { PREFS.ls = { ...(PREFS.ls || {}), ...LS_PEND }; for (const k in LS_PEND) delete LS_PEND[k]; savePrefs({ ls: PREFS.ls }); }, 500); };
+        let ft = null; LS_FLUSH = () => { clearTimeout(ft); ft = setTimeout(() => { PREFS.ls = { ...(PREFS.ls || {}), ...LS_PEND }; for (const k in LS_PEND) delete LS_PEND[k]; savePrefs({ ls: PREFS.ls }); try { localStorage.removeItem('golf.lsDirty'); } catch (e) {} }, 500); };
         if (Object.keys(LS_PEND).length) LS_FLUSH(); }
         addEventListener('pagehide', () => { if (Object.keys(LS_PEND).length) { PREFS.ls = { ...(PREFS.ls || {}), ...LS_PEND }; savePrefs({ ls: PREFS.ls }); } });
       // the grid setting is kept in your account too, so it comes back even if this phone forgot it
@@ -9723,7 +9728,12 @@ let last = performance.now();
 // anything the player does wakes the drawing up
 let wakeN = 0; const wake = () => { wakeN++; };
 for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
-function frame(now) { if (BEAMS) BEAMS();
+// (Rhodes, Dec 29: after a shot the picture froze with no ball, no stats and no swing window.) The frame loop asked
+// for its next frame only at its very end, so one error anywhere in a frame stopped the game drawing for good. Now
+// the next frame is always asked for, an error is written down (Settings shows it), and the frame after carries on
+function frame(now) { requestAnimationFrame(frame); try { frame0(now); } catch (e) { frame.errs = (frame.errs || 0) + 1;
+    if (frame.errs < 4 || frame.errs % 300 === 0) try { localStorage.setItem('golf.lastErr', 'frame (' + S.mode + '): ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 200)); } catch (x) {} } }
+function frame0(now) { if (BEAMS) BEAMS();
   const dt = Math.min(0.05, (now - last) / 1000); last = now; liveYdPlace(now);
   stepCamT(dt);
   // recalculate the flight every frame the target moves (smooth); the exact one runs on release
@@ -9834,7 +9844,6 @@ function frame(now) { if (BEAMS) BEAMS();
       frame.per = 33; }   // (the step down to 20 a second is gone: it made the camera choppy)
     frame.lastR = nowG; S._gridAnim = false; render(); drawSpeedBadge(); if (S.mode === 'address') drawSwing(); frame.idle = 0; }
   else if (S.mode === 'address' && (S.metroOn || S.metro0 != null)) drawSwing();   // the metronome keeps ticking on its own little canvas
-  requestAnimationFrame(frame);
 }
 addEventListener('resize', () => resize());
 if (window.visualViewport) visualViewport.addEventListener('resize', () => resize());   // (the app's bars sliding in or out)
@@ -10077,14 +10086,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 05:36 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 05:49 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 05:36 PM';
+{ const mine = 'Dec 29 05:49 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
