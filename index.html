@@ -10007,11 +10007,20 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? '+' + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 03:03 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (+' + v.extra + ')' : ''}` : ''); };
+    if (!el) return; el.textContent = 'Build Dec 29 03:08 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (+' + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? `Screen stretched ${x} points` : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
+// (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
+// to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
+{ const mine = 'Dec 29 03:08 PM';
+  const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
+    try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
+      if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
+      try { sessionStorage.setItem('golf.upd', m[1]); } catch (e) {} toast('Updating to the newest version…');
+      setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))), 900); } catch (e) {} };
+  setTimeout(chk, 3000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(chk, 500); }); }
 
 </script>
 </body>
