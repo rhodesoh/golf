@@ -104,7 +104,7 @@ html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{posit
   window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(-240, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
   fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; try { delete window.innerHeight; } catch (e) {} fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
 <style>/* (Rhodes, Dec 29) as a home-screen app: the bottom buttons sit low, close to the bottom edge, and whatever strip the phone keeps below the game is the panels' dark green (the phone doesn't let a page draw there) */
-html.pwa #top #bTee,html.pwa #top #info{transform:translateY(calc(-1 * var(--st) - 2px))}
+
 html.pwa,html.pwa body{background:#0b1710}
 html.pwa body.arc #left{bottom:calc(var(--sb) + 12px)!important}
 html.pwa body.arc #mid{bottom:calc(var(--sb) + 12px)!important}
@@ -112,6 +112,7 @@ html.pwa body.arc #mid .aimpad{bottom:calc(var(--sb) + 12px)!important}
 html.pwa body.arc #clubRow{bottom:calc(var(--sb) + 132px)!important}
 @media (max-width:440px){html.pwa body.arc #clubRow{bottom:calc(var(--sb) + 120px)!important}}
 html.pwa #dock{padding-bottom:calc(var(--sb) + 8px)}
+html.pwa #top #bTee,html.pwa #top #info{transform:translateY(-20px)}
 </style>
 </head>
 <body>
@@ -483,7 +484,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
   <h4>Difficulty <small>Scratch: no shot projections, aim up to 300 yd, you pick the club</small><span class="lay"><button id="dfStd">Standard</button><button id="dfScr">Scratch</button></span></h4>
   <h4>Break lines <small>white lines running downhill, where the grid is off</small><span class="lay"><button id="flOn">On</button><button id="flOff">Off</button></span></h4>
   <h4>Break read <small>the roll line on every shot: blurred on putts, clear, or off</small><span class="lay"><button id="brBlur">Blurred</button><button id="brSharp">Clear</button><button id="brOff">Off</button></span></h4>
-  <h4>Screen fit <small>if a strip shows at the bottom, tap + until it's gone (kept on this phone)</small><span class="lay"><button id="fitDn" aria-label="Less">−</button><button id="fitV">Auto</button><button id="fitUp" aria-label="More">+</button></span></h4>
+  <h4>Screen fit <small>if buttons are cut off at the bottom tap −, if there's a gap tap + (kept on this phone)</small><span class="lay"><button id="fitDn" aria-label="Less">−</button><button id="fitV">Auto</button><button id="fitUp" aria-label="More">+</button></span></h4>
   <h4>Swing layout <small>where the swing window sits</small><span class="lay"><button id="layClassic">Classic</button><button id="layArc">Thumb arc</button></span></h4>
   <h4 id="camRow">Camera <small>how the 3D view moves</small><span class="lay"><button id="camEasy">Easy 3D</button><button id="camFull">Full 3D</button><button id="camClassic">Classic</button></span></h4>
   <h4>Slope grid <small>how strong it shows</small></h4>
@@ -10018,19 +10019,21 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 03:30 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; el.textContent = 'Build Dec 29 03:43 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 03:30 PM';
+{ const mine = 'Dec 29 03:43 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
-      try { sessionStorage.setItem('golf.upd', m[1]); } catch (e) {} toast('Updating to the newest version…');
-      setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))), 900); } catch (e) {} };
+      try { sessionStorage.setItem('golf.upd', m[1]); } catch (e) {}
+      if (document.getElementById('updBar')) return; const bar = document.createElement('button'); bar.id = 'updBar'; bar.textContent = 'New version ready · tap to update';
+      bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);z-index:300;padding:10px 18px;border-radius:999px;border:1.5px solid #d9b45a;background:rgba(16,30,21,.95);color:#efe7d4;font:italic 600 15px Fraunces,Georgia,serif;box-shadow:0 6px 20px rgba(0,0,0,.5)';
+      bar.onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); document.body.appendChild(bar); setTimeout(() => bar.remove(), 20000); } catch (e) {} };
   setTimeout(chk, 3000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(chk, 500); }); }
 
 </script>
