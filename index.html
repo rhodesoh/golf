@@ -10051,11 +10051,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) markR
 addEventListener('pagehide', markResume);
 // (and if the phone takes the 3D drawing away while the app is in the background, it reloads straight back into the round)
 glc.addEventListener('webglcontextlost', e => { e.preventDefault(); markResume(); });
-glc.addEventListener('webglcontextrestored', () => { markResume(); try { sessionStorage.setItem('golf.skipMenu', '1'); } catch (e) {} location.reload(); });
+glc.addEventListener('webglcontextrestored', () => { try { const t = +localStorage.getItem('golf.glReloadT') || 0; if (Date.now() - t < 90000) return; localStorage.setItem('golf.glReloadT', String(Date.now())); } catch (e) {} markResume(); try { sessionStorage.setItem('golf.skipMenu', '1'); } catch (e) {} location.reload(); });
 // (Rhodes, Dec 29: left the app, came back, and the picture was frozen while only the flag moved: the phone had taken
 // the 3D drawing away and never gave it back.) On coming back, if the 3D drawing is gone (or goes within a moment and
 // isn't back in 1.5 s), save the spot and reload straight back into the round
-{ let lostAt = 0; const back = () => { markResume(); try { sessionStorage.setItem('golf.skipMenu', '1'); localStorage.setItem('golf.skipMenuT', String(Date.now())); } catch (e) {} location.reload(); };
+{ let lostAt = 0; const back = () => { try { const t = +localStorage.getItem('golf.glReloadT') || 0; if (Date.now() - t < 90000) return; localStorage.setItem('golf.glReloadT', String(Date.now())); } catch (e) {} markResume(); try { sessionStorage.setItem('golf.skipMenu', '1'); localStorage.setItem('golf.skipMenuT', String(Date.now())); } catch (e) {} location.reload(); };
   glc.addEventListener('webglcontextlost', () => { lostAt = performance.now(); });
   glc.addEventListener('webglcontextrestored', () => { lostAt = 0; });
   const chk = () => { if (document.hidden) return; if (gl && gl.isContextLost && gl.isContextLost()) { if (!lostAt) lostAt = performance.now(); setTimeout(() => { if (!document.hidden && gl.isContextLost()) back(); }, 1500); } };
@@ -10077,16 +10077,16 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 05:22 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 05:36 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 05:22 PM';
+{ const mine = 'Dec 29 05:36 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
-    try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
+    try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
       try { sessionStorage.setItem('golf.upd', m[1]); } catch (e) {}
       if (document.getElementById('updBar')) return; const bar = document.createElement('button'); bar.id = 'updBar'; bar.textContent = 'New version ready · tap to update';

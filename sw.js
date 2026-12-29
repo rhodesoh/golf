@@ -1,11 +1,11 @@
 // Striped Golf: keeps a copy of the game on the phone so it opens fast and plays with no connection.
-// The game page opens from the copy at once; a newer one is fetched in the background for next time
-// (and the game's own "New version ready" button loads the newest straight away).
+// The game page opens from the copy at once. When there's a newer version the game shows "New version ready";
+// tapping it loads and keeps the newest (nothing big is downloaded until then).
 // Pictures and sounds are kept the first time they're used; songs are kept as they play.
-const CACHE = 'striped-v1';
+const CACHE = 'striped-v2';
 const CORE = ['./', 'shim.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'sounds/birds.mp3', 'sounds/bunker.mp3', 'sounds/chip.mp3', 'sounds/driver.mp3', 'sounds/iron.mp3', 'sounds/land.mp3', 'sounds/putt.mp3', 'sounds/waves.mp3'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {}))))); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'force-cache' })).catch(() => {}))))); });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k); await self.clients.claim(); })()); });
 const PAGE = new URL('./', self.registration.scope).href;
 async function fresh(req, key) { const r = await fetch(req, { cache: 'no-store' }); if (r && r.ok) { const c = await caches.open(CACHE); await c.put(key, r.clone()); } return r; }
@@ -13,13 +13,13 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (req.headers.has('range')) return;                                // (audio streaming: straight to the network)
-  if (url.searchParams.has('u')) return;                               // (the game's own check for a new version)
+  if (url.searchParams.has('u') || url.pathname.endsWith('version.txt')) return;                               // (the game's own check for a new version)
   const sameSite = url.origin === location.origin;
   // the game page itself
   if (req.mode === 'navigate' || (sameSite && (url.pathname.endsWith('/index.html') || url.href.split('?')[0] === PAGE))) {
     if (url.searchParams.has('v')) { e.respondWith(fresh(req, PAGE).catch(() => caches.match(PAGE))); return; }   // (tapped "update": the newest)
-    e.respondWith((async () => { const hit = await caches.match(PAGE); const net = fresh(req, PAGE).catch(() => null);
-      if (hit) { e.waitUntil(net); return hit; } return (await net) || new Response('Striped Golf needs a connection the first time it opens.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); })());
+    e.respondWith((async () => { const hit = await caches.match(PAGE); if (hit) return hit; const net = await fresh(req, PAGE).catch(() => null);
+      return net || new Response('Striped Golf needs a connection the first time it opens.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); })());
     return; }
   // the account service's code, the fonts, and the game's own pictures and sounds: kept once fetched
   const keep = sameSite || /(^|\.)gstatic\.com$/.test(url.hostname) || url.hostname === 'fonts.googleapis.com';
