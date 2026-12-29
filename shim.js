@@ -14,7 +14,7 @@
   function form(auth, fns) { return new Promise(res => {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'fbAuth';
-    el.innerHTML = `<div class="in"><h2>Golf</h2><p>Sign in to keep your rounds, settings and songs on every phone</p>
+    el.innerHTML = `<div class="in"><h2>Striped Golf</h2><p>Sign in to keep your rounds, settings and songs on every phone</p>
       <input type="email" placeholder="Email" autocomplete="email"><input type="password" placeholder="Password (6 or more letters)" autocomplete="current-password">
       <div class="err"></div><button class="go" data-a="in">Sign in</button><button data-a="new">Make an account</button><button data-a="reset">Forgot password</button><button class="skip" data-a="skip">Play without an account</button></div>`;
     document.body.appendChild(el);
