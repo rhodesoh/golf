@@ -86,7 +86,7 @@ body.arcRev #review.top #revL{align-items:center}
 #mixer h4.albHead button{margin-left:auto;order:2}#mixer h4.albHead small{order:3;flex-basis:100%;padding-left:21px}
 #mixer ul.albShut{display:none!important}
 </style>
-<style>html.pwa{--st:max(6px,calc(env(safe-area-inset-top,0px) - 14px))}
+<style>
 html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{position:absolute;left:0;top:0;width:100%;overflow:hidden;transform:translateZ(0)}</style>
 <script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it). The phone's own numbers can be wrong (an iPhone Duo reported a screen smaller than its window), so every measure is tried, and Settings > Screen fit adds more by hand, kept on this phone */
 (function () { const ihD = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight'); const REAL_IH = () => ihD && ihD.get ? ihD.get.call(window) : document.documentElement.clientHeight; const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;' + css; (document.body || document.documentElement).appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
@@ -112,7 +112,7 @@ html.pwa body.arc #mid .aimpad{bottom:calc(var(--sb) + 12px)!important}
 html.pwa body.arc #clubRow{bottom:calc(var(--sb) + 132px)!important}
 @media (max-width:440px){html.pwa body.arc #clubRow{bottom:calc(var(--sb) + 120px)!important}}
 html.pwa #dock{padding-bottom:calc(var(--sb) + 8px)}
-html.pwa #top #bTee,html.pwa #top #info{transform:translateY(-20px)}
+
 </style>
 </head>
 <body>
@@ -528,7 +528,7 @@ const PHYS = (() => {
     fairway: { e: 0.34, mu: 0.42, rr: 0.20, damp: DAMP_F, name: 'Fairway' },
     // (a putt rolls on through the fringe at a bit under half its green speed, and through rough at about a sixth: they
     // used to stop a putt almost dead, at 6 and 14 times the green's drag)
-    fringe:  { e: 0.30, mu: 0.48, rr: 0.12, damp: DAMP_F+0.05, name: 'Fringe' },
+    fringe:  { e: 0.30, mu: 0.48, rr: 0.085, damp: DAMP_F+0.05, name: 'Fringe' },
     rough:   { e: 0.16, mu: 0.62, rr: 0.42, damp: 0.92, name: 'Rough' },
     // short rough on the bank behind Ben Brown's first green: grabs a landing ball like rough but lets it roll back down
     bank:    { e: 0.2, mu: 0.58, rr: 0.13, rest: 0.15, damp: 0.94, name: 'Rough' },
@@ -1932,7 +1932,7 @@ function surfAt(x, y, paint) {   // (paint: the ground's picture, which leaves t
   const n = PG ? 0 : wob(x, y, 0.3) * 0.1;   // (Peacock Gap: the exact outlines, no wobble)
   for (const k of near) { if (!inB(k.bounds, x, y, 30)) continue;
     for (const w of k.water) if (ell(w, x, y) < 1 + n) return 'water';
-    if (((RV || TP || TSG) && k.green.sd ? k.green.sd(x, y) > 1.2 : ell(k.green, x, y) > 1.25) && teeDist(k.teeBox, x, y) > 2) { for (const s of k.bunkers) for (const l of s.lobes) if (ell(l, x, y) < 1 + n * 1.8) return COAST && steepAt(x, y) ? 'rough' : 'sand'; } else for (const s of k.bunkers) if (s.inG) for (const l of s.lobes) { const d = l.sd(x, y); if (d < 0) return COAST && steepAt(x, y) ? 'rough' : 'sand'; if (d < 1.1) return 'fringe'; } }   // (Riviera: the sand reaches to a meter of the green, as in the photos; a pot in a green has a ring of collar grass round it)   // never onto a green, its collar or a tee
+    if (((RV || TP || TSG) && k.green.sd ? k.green.sd(x, y) > 1.2 : ell(k.green, x, y) > 1.25) && teeDist(k.teeBox, x, y) > 2) { for (const s of k.bunkers) for (const l of s.lobes) if (ell(l, x, y) < 0.965 + n * 1.8) return COAST && steepAt(x, y) ? 'rough' : 'sand'; } else for (const s of k.bunkers) if (s.inG) for (const l of s.lobes) { const d = l.sd(x, y); if (d < 0) return COAST && steepAt(x, y) ? 'rough' : 'sand'; if (d < 1.1) return 'fringe'; } }   // (Riviera: the sand reaches to a meter of the green, as in the photos; a pot in a green has a ring of collar grass round it)   // never onto a green, its collar or a tee
   let best = 'rough';
   const onPath = (CART.segs.length && cartDist(x, y) < CART.hw) || ((AU || WC || DS || TB || SJ || SM || RV || TP || TSG) && auPathDist(x, y) < AUP.hw);
   // a tee box is a tee even where another hole's fairway runs under it (Augusta's 12th tee sits by the 11th)
@@ -2785,7 +2785,10 @@ const TREES = [];
     const inLane = t => { const r = t.kind === 20 ? 0.8 : t.canopyR || 3;
       for (const ln of LANES) { if (Math.abs(t.x - ln.tx) > ln.L + 20 && Math.abs(t.x - ln.ex) > 30) continue; const dx = ln.ex - ln.tx, dy = ln.ey - ln.ty, u = Math.max(0, Math.min(1, ((t.x - ln.tx) * dx + (t.y - ln.ty) * dy) / (dx * dx + dy * dy || 1)));
         const d = Math.hypot(t.x - ln.tx - u * dx, t.y - ln.ty - u * dy), s = u * ln.L; if (t.kind === 20 && s > 15) continue;
-        if (u > 0 && d - r < 4 + 5 * Math.min(1, s / 130)) return true; if (teeDist(ln.tb, t.x, t.y) < r + 1.5) return true; } return false; };
+        if (u > 0 && d - r < 4 + 5 * Math.min(1, s / 130)) return true; if (teeDist(ln.tb, t.x, t.y) < r + (t.kind === 20 ? 1.5 : 6)) return true;
+        // (Rhodes, Dec 29: Pebble's 4th) nor right behind the tee, where the camera looks over it: a tall tree there stands
+        // up in the picture over the box and the golfer
+        if (t.kind !== 20) { const L = Math.hypot(dx, dy) || 1, al = ((t.x - ln.tx) * dx + (t.y - ln.ty) * dy) / L, ac = Math.abs(((t.x - ln.tx) * dy - (t.y - ln.ty) * dx) / L); if (al < 0 && al > -24 && ac < 10 + r) return true; } } return false; };
     const drop = new Set(TREES.filter(t => inSand(t) || inLane(t) || (g17 && Math.hypot(t.x - g17.x, t.y - g17.y) < 45))); if (drop.size) { const keep = TREES.filter(t => !drop.has(t)); TREES.length = 0; TREES.push(...keep); for (const [k, L] of grid) grid.set(k, L.filter(t => !drop.has(t))); }
     globalThis.__sandTrees = drop.size; }
   TREE_GRID = grid;   // from here on the ground under the trees can be pine straw
@@ -4902,6 +4905,11 @@ function computeProj(fast) {
   // (Scratch, Rhodes Dec 29: the aim never allows for sidespin: the club is swung straight at where you aim, and a fade
   // or draw takes the ball off that line as it would; you have to feel how much and aim for it yourself)
   if (SCRATCH() && club.kind !== 'putter' && S.sol && S.sol.aim != null) S.sol.yaw = S.sol.aim;
+  // (Rhodes, Dec 29) the club that picks itself never needs more than 100%: if backspin, height or the lie make this one
+  // come up short (the plan says over 100%), the next longer club takes over, the target staying exactly where you put it
+  if (!S.clubManual && !fast && !SCRATCH() && club.kind !== 'putter' && S.mode === 'address' && S.sol && S.sol.pct > 1.005 && (computeProj.up || 0) < 4) {
+    let i = S.clubIdx - 1; while (i >= 0 && CLUBS[i] && CLUBS[i].kind === 'putter') i--;
+    if (i >= 0 && CLUBS[i]) { computeProj.up = (computeProj.up || 0) + 1; try { const keep = { ...S.target }, w = S.want; S.clubIdx = i; S.target = keep; S.want = w; updateClubUI(); computeProj(false); } finally { computeProj.up--; } return; } }
   // a club just picked: slide the target along its line until the swing needed is exactly 100% (the club's carry alone
   // came out at about 109%, because the power also counts the lie, the slope and the air)
   if (S._full100 && club.kind !== 'putter' && !fast && S.sol && S.sol.pct > 0) { S._full100 = false;
@@ -6341,7 +6349,7 @@ const CUP = (() => { const rows = [[1, 7], [0, 9], [0, 9], [1, 7]], P = pixCanva
   rows.forEach(([x0, n], y) => { for (let x = x0; x < x0 + n; x++) P.put(x, y, y === 0 || (y === 1 && (x === 0 || x === 8)) ? wall : k); }); return P.done(); })();
 // flag and pin colors: red flags on white sticks, except Augusta's, which are yellow flags on yellow sticks like the Masters'
 // (Rhodes, Dec 28) Pebble Beach: white flags (its logo cloth is white with green); Riviera: yellow flags
-const FLAGC0 = RV || TSG ? ['#f4c91f', '#d6ab12', '#b38a0b', '#f2efe6'] : PB ? ['#f6f5f0', '#dddcd4', '#c3c2b8', '#f2efe6'] : null;
+const FLAGC0 = RV || TSG ? ['#f4c91f', '#d6ab12', '#b38a0b', '#f2efe6'] : PB ? ['#e5483b', '#c63c31', '#b22e26', '#f2efe6'] : null;   // (Rhodes, Dec 29: Pebble's flags red again, on a pin white above and black below)
 // The pins and flags take the light of the hour like everything else: the side toward the sun in its color (red-gold at
 // dawn, warm in the evening), the side away and anything in a hill's or a tree's shadow in the cool sky light
 const PIN_SUN = TB ? [0.55, 0.62, 0.85] : CLOUDY ? [0.92, 0.92, 0.94] : DAWN ? [1.2, 0.82, 0.6] : ENV.tod === 'evening' ? [1.08, 0.95, 0.82] : ENV.tod === 'afternoon' ? [1.03, 1.0, 0.95] : [1.02, 1.0, 0.97],
@@ -6364,7 +6372,7 @@ const FLAG = (() => { const hgt = Math.round(2.13 * HZ * ART), fw = Math.round(0
   for (let y = 0; y < hgt; y++) P.put(0, y, w);
   for (let y = 0; y < fh; y++) { const len = Math.round(fw * (1 - Math.abs(y - fh / 2) / (fh / 2 + 1) * 0.35)); for (let x = 1; x <= len; x++) P.put(x, y, y > fh * 0.6 ? rd : red); }
   return P.done(); })();
-const POLE = (() => { const hgt = FLAG.height, P = pixCanvas(1, hgt); for (let y = 0; y < hgt; y++) P.put(0, y, AU || DS ? FLAGRGB(FLAGC[3]) : [244, 244, 244]); return P.done(); })();
+const POLE = (() => { const hgt = FLAG.height, P = pixCanvas(1, hgt); for (let y = 0; y < hgt; y++) P.put(0, y, PB && y >= hgt / 2 ? [26, 26, 26] : AU || DS ? FLAGRGB(FLAGC[3]) : [244, 244, 244]); return P.done(); })();
 const DOT = (() => { const P = pixCanvas(1, 1); P.put(0, 0, [8, 26, 12]); return P.done(); })();
 // a long, low-sun shadow on the ground for something `tall` meters high standing at (x, y), as a line of dark pixels
 function longShadow(x, y, tall, alpha) {   // (a smooth line now, not a row of pixels)
@@ -6391,10 +6399,11 @@ function drawPin(h) { if (globalThis.NOPINS) return;   // (the course pictures f
     ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = pinLit(pc, h, 0.25); ctx.lineWidth = lw;   // (the whole pole in the sky's light, then its sunny side)
     ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(px2, top2); ctx.stroke();
     if (pinSunAt(h) > 0.2) { const o = sd * lw * 0.22; ctx.strokeStyle = pinLit(pc, h, 0.5 + 0.5 * Math.abs(sd)); ctx.lineWidth = lw * 0.55; ctx.beginPath(); ctx.moveTo(px2 + o, py2); ctx.lineTo(px2 + o, top2); ctx.stroke(); }
+    if (PB) { ctx.strokeStyle = pinLit('#1c1c1c', h, 0.6); ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(px2, py2); ctx.lineTo(px2, (py2 + top2) / 2); ctx.stroke(); }
     ctx.restore(); return; }   // a smooth pin (the cloth waves on the wind layer, FLAGS)
   // zoomed out the real-size flag would vanish: keep it a few screen points big so you can always find the hole
   const [sx, sy] = w2s(c.x, c.y), top = sy - Math.max(14, 2.13 * HZ * cam.z);
-  ctx.fillStyle = pinLit(AU || DS || FLAGC0 ? FLAGC[3] : '#f4f4f4', h, 0.8); ctx.fillRect(Math.round(sx), top, 1, sy - top);
+  ctx.fillStyle = pinLit(AU || DS || FLAGC0 ? FLAGC[3] : '#f4f4f4', h, 0.8); ctx.fillRect(Math.round(sx), top, 1, sy - top); if (PB) { ctx.fillStyle = pinLit('#1c1c1c', h, 0.8); ctx.fillRect(Math.round(sx), (top + sy) / 2, 1, (sy - top) / 2); }
   ctx.fillStyle = pinLit(FLAGC[0], h, 0.8); ctx.fillRect(Math.round(sx) + 1, top, 6, 4);
 }
 // a wooden tee sign with the hole number in a chunky pixel font
@@ -7134,8 +7143,11 @@ const FLAGS = { draw(g, t) { if (globalThis.NOPINS) return;
   // foreshortened (and leaning up or down the screen)
   const ex0 = (mph < 0.5 ? 1 : ux) * L, ey0 = (mph < 0.5 ? 0 : -uy * ISO) * L, fh0 = 0.35 * HZ * cam.z, px = Math.max(1, s * 2);
   for (const h of ALLCUPS) { if (h === HOLE() && !S.pinIn) continue;
-    const k = h.short ? 0.36 : 1, ex = ex0 * k, ey = ey0 * k, fh = fh0 * k;   // a practice green's little 2-foot flag: a small pennant on it
-    const c = h.cup, [bx, by] = w2s(c.x, c.y), top = by - (h.short ? 0.61 : 2.13) * HZ * cam.z; if (bx < -60 || bx > W + 60 || top < -60 || top > H + 60) continue;
+    const k = h.short ? 0.36 : 1;   // a practice green's little 2-foot flag: a small pennant on it
+    const c = h.cup, ph = h.short ? 0.61 : 2.13, [bx0, by] = w2s(c.x, c.y), [bx, top] = w2s(c.x, c.y, ph); if (bx < -60 || bx > W + 60 || top < -60 || top > H + 60) continue;
+    // (Rhodes, Dec 29: up close the cloth hung halfway down the pole) the top of the pin is found the way the 3D pin is
+    // drawn, in perspective, and the cloth is sized to match how near the pin is
+    const pr = Math.max(0.2, Math.min(6, (by - top) / (ph * HZ * cam.z) || 1)), ex = ex0 * k * pr, ey = ey0 * k * pr, fh = fh0 * k * pr; void bx0;
     // smooth cloth (not pixel columns): its top and bottom edges as curves that ripple in the wind, a lighter upper part
     const sp = 3 + mph * 0.5, n = 16, T = [], B = [];
     for (let i = 0; i <= n; i++) { const u = i / n, wave = Math.sin(t * sp - u * 7) * (0.12 + 0.18 * lift) * fh * u, sag = droop * u * u * fh * 2.2;
@@ -7235,7 +7247,7 @@ const GALAXY = TB ? (() => { const bits = [], COLS = ['255,214,90', '120,220,255
 const WIND = (() => { const cvw = $('#windfx'), g = cvw.getContext('2d'), st = []; let lastT = performance.now(), prevR = null;
   function step(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-    const dpr = DPR2; if (cvw.width !== Math.round(W * dpr)) { cvw.width = Math.round(W * dpr); cvw.height = Math.round(H * dpr); }
+    const dpr = DPR2; if (cvw.width !== Math.round(W * dpr) || cvw.height !== Math.round(H * dpr)) { cvw.width = Math.round(W * dpr); cvw.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const mph = S.windMph || 0, w = S.wind || [0, 0], show = mph > 0 && !document.hidden && !$('#done').classList.contains('show');
     if (show) {
@@ -9978,7 +9990,7 @@ function restoreCam(sp) { const c = sp && sp.cam; if (!c || !isFinite(c.x) || !i
   goal.on = false; setRot(c.r); cam.x = c.x; cam.y = c.y; cam.z = Math.max(zMin(), Math.min(zMax(), c.z)); wake(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'address') saveSpot(); });
 addEventListener('pagehide', () => { if (S.mode === 'address') saveSpot(); });
-function restoreAim() { if (!AIM_BACK) return; const a = AIM_BACK; AIM_BACK = null; try { if (a.club >= 0 && CLUBS[a.club]) { S.clubIdx = a.club; S.clubManual = true; updateLock(); updateClubUI(); }
+function restoreAim() { if (!AIM_BACK) return; const a = AIM_BACK; AIM_BACK = null; try { if (a.club >= 0 && CLUBS[a.club] && !(CLUBS[a.club].kind === 'putter' && !['green', 'fringe'].includes(lie()))) {   /* (never brings back a putter anywhere but on or by the green: that's how a tee shot came back with the putter) */ S.clubIdx = a.club; S.clubManual = true; updateLock(); updateClubUI(); }
   S._full100 = false;   // (coming back to a shot: the target goes exactly where it was, nothing slides it)
   if (a.ctrl && typeof a.ctrl === 'object') { Object.assign(S.ctrl, a.ctrl); try { sliderShows.forEach(f => f()); } catch (e) {} }
   setTargetWorld({ x: a.tx, y: a.ty }, true); if (a.aim === false) S.aimSet = false; S._full100 = false; setRot(shotRot(cam.rot)); requestProj(false); } catch (e) {} }
@@ -9993,6 +10005,16 @@ const BEAMS = false ?   /* (Rhodes, Dec 28: no sun glare over the picture, on an
   return () => { if (Math.abs(cam.rot - lr) < 0.003) return; lr = cam.rot;
     const c = Math.cos(cam.rot), sn = Math.sin(cam.rot), sx = SUNH[0] * c - SUNH[1] * sn, sy = SUNH[0] * sn + SUNH[1] * c;   // the sun's direction on the screen (x right, y up)
     d.style.setProperty('--ba', (Math.atan2(sx, sy) * 180 / Math.PI).toFixed(1) + 'deg'); }; })() : null;
+// (Rhodes, Dec 29: "now i have no target", after leaving the app mid-shot.) A watchdog, twice a second: a shot left
+// waiting (the timer that brings you to the next address got lost while the app was away) goes on to the address;
+// at the address, a ball or target that isn't a real spot, or a missing plan, is put right
+{ let waitT = 0; setInterval(() => { try {
+  if (S.mode === 'wait' && !S.flight) { if (!waitT) waitT = performance.now(); else if (performance.now() - waitT > 4000) { waitT = 0; address(); } } else waitT = 0;
+  if (S.mode !== 'address' || S.swing) return;
+  const ok = p => p && isFinite(p.x) && isFinite(p.y);
+  if (!ok(S.ball)) { const b = S.redo && S.redo.ball; if (ok(b)) S.ball = { x: b.x, y: b.y }; else return; address(); return; }
+  if (!ok(S.target) || !S.proj || !S.sol) { defaultTarget(); if (!CLUBS[S.clubIdx]) autoClub(); computeProj(false); }
+} catch (e) {} }, 500); }
 requestAnimationFrame(frame);
 // the main menu when the game opens (not right after you picked a course from it)
 // leaving the app mid-round (the share sheet for the score card picture, a text, the home screen): your spot and view
@@ -10004,6 +10026,15 @@ addEventListener('pagehide', markResume);
 // (and if the phone takes the 3D drawing away while the app is in the background, it reloads straight back into the round)
 glc.addEventListener('webglcontextlost', e => { e.preventDefault(); markResume(); });
 glc.addEventListener('webglcontextrestored', () => { markResume(); try { sessionStorage.setItem('golf.skipMenu', '1'); } catch (e) {} location.reload(); });
+// (Rhodes, Dec 29: left the app, came back, and the picture was frozen while only the flag moved: the phone had taken
+// the 3D drawing away and never gave it back.) On coming back, if the 3D drawing is gone (or goes within a moment and
+// isn't back in 1.5 s), save the spot and reload straight back into the round
+{ let lostAt = 0; const back = () => { markResume(); try { sessionStorage.setItem('golf.skipMenu', '1'); localStorage.setItem('golf.skipMenuT', String(Date.now())); } catch (e) {} location.reload(); };
+  glc.addEventListener('webglcontextlost', () => { lostAt = performance.now(); });
+  glc.addEventListener('webglcontextrestored', () => { lostAt = 0; });
+  const chk = () => { if (document.hidden) return; if (gl && gl.isContextLost && gl.isContextLost()) { if (!lostAt) lostAt = performance.now(); setTimeout(() => { if (!document.hidden && gl.isContextLost()) back(); }, 1500); } };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { chk(); setTimeout(chk, 800); } });
+  addEventListener('pageshow', () => setTimeout(chk, 300)); addEventListener('focus', () => setTimeout(chk, 300)); }
 { let skip = false, after = null, nr = null; try { localStorage.removeItem('golf.resumeT'); } catch (e) {}
   // (Dec 28: a reload for new conditions also leaves a note in the lasting storage, in case the phone's app hands the
   // page a fresh session storage when it reloads: within a minute of it, the game comes straight back to the round)
@@ -10019,14 +10050,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 03:43 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; el.textContent = 'Build Dec 29 04:05 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 03:43 PM';
+{ const mine = 'Dec 29 04:05 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
