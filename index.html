@@ -88,14 +88,20 @@ body.arcRev #review.top #revL{align-items:center}
 </style>
 <style>html.pwa{--st:max(6px,calc(env(safe-area-inset-top,0px) - 14px))}
 html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overflow:hidden;transform:translateZ(0)}</style>
-<script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it), and tuck the top bar a little closer to the clock */
-(function () { const fix = () => { const r = document.documentElement, sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
-  if (!sa) return; r.classList.add('pwa');
-  const port = innerHeight >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), vv = window.visualViewport ? visualViewport.height : 0;
-  const H = Math.max(S, innerHeight, vv), have = Math.min(r.clientHeight || innerHeight, innerHeight);
-  window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih: innerHeight, ch: r.clientHeight, vv: Math.round(vv), H };
-  if (H - have > 8 && H - have < 200) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); } else r.classList.remove('pwaGap'); };
-  fix(); addEventListener('resize', fix); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
+<script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it). The phone's own numbers can be wrong (an iPhone Duo reported a screen smaller than its window), so every measure is tried, and Settings > Screen fit adds more by hand, kept on this phone */
+(function () { const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;' + css; (document.body || document.documentElement).appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
+  const fix = () => { const r = document.documentElement, sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    let extra = 0, set = false; try { const s = localStorage.getItem('golf.fitExtra'); set = s != null; extra = +s || 0; } catch (e) {}
+    if (sa && !set && screen.width * 1.15 < innerWidth) extra = 82;   /* (the iPhone Duo as a home-screen app: its screen numbers can't be right, and its window stops 82 points short) */
+    if (sa) r.classList.add('pwa'); if (!sa && !extra) { r.classList.remove('pwaGap'); return; }
+    const ih = innerHeight, P = { vh: probe('height:100vh'), lvh: probe('height:100lvh'), dvh: probe('height:100dvh'), sb: probe('height:env(safe-area-inset-bottom,0px)'), st: probe('height:env(safe-area-inset-top,0px)'), oh: outerHeight || 0, vv: window.visualViewport ? Math.round(visualViewport.height) : 0 };
+    const port = ih >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    const cand = [P.vh, P.lvh, P.dvh, P.oh, P.vv, S].filter(v => v > ih + 8 && v < ih + 220);
+    const H = (cand.length ? Math.max(...cand) : ih) + extra;
+    window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih, ch: r.clientHeight, H, extra, ...P };
+    if (H - ih > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); } else r.classList.remove('pwaGap'); };
+  window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(0, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
+  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;z-index:200;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);display:grid;place-items:center;transition:opacity .4s ease"><div style="display:grid;gap:10px;justify-items:center"><div style="font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;letter-spacing:.5px">Striped Golf</div><div id="bootMsg" style="font:italic 500 16px Fraunces,Georgia,serif;color:#efe7d4;opacity:.85;min-height:20px"></div><div id="bootBar" style="width:150px;height:3px;border-radius:2px;background:rgba(239,231,212,.15);overflow:hidden;display:none"><i style="display:block;height:100%;width:40%;background:#d9b45a;border-radius:2px;animation:bootRun 1.1s ease-in-out infinite"></i></div></div></div>
@@ -466,6 +472,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
   <h4>Difficulty <small>Scratch: no shot projections, aim up to 300 yd, you pick the club</small><span class="lay"><button id="dfStd">Standard</button><button id="dfScr">Scratch</button></span></h4>
   <h4>Break lines <small>white lines running downhill, where the grid is off</small><span class="lay"><button id="flOn">On</button><button id="flOff">Off</button></span></h4>
   <h4>Break read <small>the roll line on every shot: blurred on putts, clear, or off</small><span class="lay"><button id="brBlur">Blurred</button><button id="brSharp">Clear</button><button id="brOff">Off</button></span></h4>
+  <h4>Screen fit <small>if a strip shows at the bottom, tap + until it's gone (kept on this phone)</small><span class="lay"><button id="fitDn" aria-label="Less">−</button><button id="fitV">Auto</button><button id="fitUp" aria-label="More">+</button></span></h4>
   <h4>Swing layout <small>where the swing window sits</small><span class="lay"><button id="layClassic">Classic</button><button id="layArc">Thumb arc</button></span></h4>
   <h4 id="camRow">Camera <small>how the 3D view moves</small><span class="lay"><button id="camEasy">Easy 3D</button><button id="camFull">Full 3D</button><button id="camClassic">Classic</button></span></h4>
   <h4>Slope grid <small>how strong it shows</small></h4>
@@ -9998,9 +10005,13 @@ glc.addEventListener('webglcontextrestored', () => { markResume(); try { session
 window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ get SWING_SK() { return SWING_SK; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
-{ const fill = () => { const el = document.getElementById('vpInfo'); if (!el) return; const v = window.GOLF_VP;
-    el.textContent = 'Build Dec 29 02:52 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · page ${v.ch}${document.documentElement.classList.contains('pwaGap') ? ' · stretched to ' + v.H : ''}` : ''); };
-  const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill(); }
+{ const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
+    if (fv) fv.textContent = v && v.extra ? '+' + v.extra : 'Auto';
+    if (!el) return; el.textContent = 'Build Dec 29 03:03 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (+' + v.extra + ')' : ''}` : ''); };
+  const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
+  const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? `Screen stretched ${x} points` : 'Screen fit: automatic'); } fill(); };
+  const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
+  if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 
 </script>
 </body>
