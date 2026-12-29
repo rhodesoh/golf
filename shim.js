@@ -1,6 +1,8 @@
 // Golf, standalone: stands in for the Claude page features the game uses (your account and its saved data), using
 // your own Firebase project. Sign in once with an email and password; everything then saves to that account and
 // follows you to any phone. Without signing in the game still plays, keeping things on this phone only.
+// (Rhodes, Dec 29: play with no connection) keep a copy of the game on the phone, see sw.js
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
 (() => {
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   let resolveReady; const ready = new Promise(r => { resolveReady = r; });
@@ -30,7 +32,7 @@
   (async () => {
     const cfg = window.GOLF_FIREBASE; if (!cfg) return resolveReady(null);
     try {
-      const [{ initializeApp }, A, F] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+      const [{ initializeApp }, A, F] = await Promise.race([Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]), new Promise((_, no) => setTimeout(() => no(new Error('slow connection')), 8000))]);
       const app = initializeApp(cfg), auth = A.getAuth(app);
       let fs; try { fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache() }); } catch (e) { fs = F.getFirestore(app); }
       let user = await new Promise(r => { const off = A.onAuthStateChanged(auth, u => { off(); r(u); }); });
