@@ -90,9 +90,8 @@ body.arcRev #review.top #revL{align-items:center}
 html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overflow:hidden;transform:translateZ(0)}</style>
 <script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it). The phone's own numbers can be wrong (an iPhone Duo reported a screen smaller than its window), so every measure is tried, and Settings > Screen fit adds more by hand, kept on this phone */
 (function () { const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;' + css; (document.body || document.documentElement).appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
-  const fix = () => { const r = document.documentElement, sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  const fix = () => { const r = document.documentElement, sa = (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone;
     let extra = 0, set = false; try { const s = localStorage.getItem('golf.fitExtra'); set = s != null; extra = +s || 0; } catch (e) {}
-    if (sa && !set && screen.width * 1.15 < innerWidth) extra = 82;   /* (the iPhone Duo as a home-screen app: its screen numbers can't be right, and its window stops 82 points short) */
     if (sa) r.classList.add('pwa'); if (!sa && !extra) { r.classList.remove('pwaGap'); return; }
     const ih = innerHeight, P = { vh: probe('height:100vh'), lvh: probe('height:100lvh'), dvh: probe('height:100dvh'), sb: probe('height:env(safe-area-inset-bottom,0px)'), st: probe('height:env(safe-area-inset-top,0px)'), oh: outerHeight || 0, vv: window.visualViewport ? Math.round(visualViewport.height) : 0 };
     const port = ih >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
@@ -102,6 +101,15 @@ html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overf
     if (H - ih > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); } else r.classList.remove('pwaGap'); };
   window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(0, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
   fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
+<style>/* (Rhodes, Dec 29) as a home-screen app: the bottom buttons sit low, close to the bottom edge, and whatever strip the phone keeps below the game is the panels' dark green (the phone doesn't let a page draw there) */
+html.pwa,html.pwa body{background:#0b1710}
+html.pwa body.arc #left{bottom:calc(var(--sb) + 12px)!important}
+html.pwa body.arc #mid{bottom:calc(var(--sb) + 12px)!important}
+html.pwa body.arc #mid .aimpad{bottom:calc(var(--sb) + 12px)!important}
+html.pwa body.arc #clubRow{bottom:calc(var(--sb) + 132px)!important}
+@media (max-width:440px){html.pwa body.arc #clubRow{bottom:calc(var(--sb) + 120px)!important}}
+html.pwa #dock{padding-bottom:calc(var(--sb) + 8px)}
+</style>
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;z-index:200;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);display:grid;place-items:center;transition:opacity .4s ease"><div style="display:grid;gap:10px;justify-items:center"><div style="font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;letter-spacing:.5px">Striped Golf</div><div id="bootMsg" style="font:italic 500 16px Fraunces,Georgia,serif;color:#efe7d4;opacity:.85;min-height:20px"></div><div id="bootBar" style="width:150px;height:3px;border-radius:2px;background:rgba(239,231,212,.15);overflow:hidden;display:none"><i style="display:block;height:100%;width:40%;background:#d9b45a;border-radius:2px;animation:bootRun 1.1s ease-in-out infinite"></i></div></div></div>
@@ -10007,14 +10015,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? '+' + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 03:08 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (+' + v.extra + ')' : ''}` : ''); };
+    if (!el) return; el.textContent = 'Build Dec 29 03:14 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (+' + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? `Screen stretched ${x} points` : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 03:08 PM';
+{ const mine = 'Dec 29 03:14 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
