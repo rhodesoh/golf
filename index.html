@@ -87,7 +87,7 @@ body.arcRev #review.top #revL{align-items:center}
 #mixer ul.albShut{display:none!important}
 </style>
 <style>html.pwa{--st:max(6px,calc(env(safe-area-inset-top,0px) - 14px))}
-html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overflow:hidden;transform:translateZ(0)}</style>
+html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{position:absolute;left:0;top:0;width:100%;overflow:hidden;transform:translateZ(0)}</style>
 <script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it). The phone's own numbers can be wrong (an iPhone Duo reported a screen smaller than its window), so every measure is tried, and Settings > Screen fit adds more by hand, kept on this phone */
 (function () { const ihD = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight'); const REAL_IH = () => ihD && ihD.get ? ihD.get.call(window) : document.documentElement.clientHeight; const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;' + css; (document.body || document.documentElement).appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
   const fix = () => { const r = document.documentElement, sa = (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone;
@@ -96,7 +96,7 @@ html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overf
     const ih = REAL_IH(), P = { vh: probe('height:100vh'), lvh: probe('height:100lvh'), dvh: probe('height:100dvh'), sb: probe('height:env(safe-area-inset-bottom,0px)'), st: probe('height:env(safe-area-inset-top,0px)'), oh: outerHeight || 0, vv: window.visualViewport ? Math.round(visualViewport.height) : 0 };
     const port = ih >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
     const cand = [P.vh, P.lvh, P.dvh, P.oh, P.vv, S].filter(v => v > ih + 8 && v < ih + 220);
-    if (sa && !set && screen.width * 1.15 < innerWidth && ih > 900) extra = 869 - ih;   /* (iPhone Duo, opened full screen: it says 951 tall but only shows 869, so the game fits the part you can see) */
+    if (sa && !set && screen.width * 1.15 < innerWidth && ih >= innerWidth) extra = Math.round(innerWidth * 1.4217) - ih;   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
     const H = ih + extra;   /* (no automatic stretch: on the iPhone Duo the strip can't be drawn into, and stretching only hid the bottom buttons) */
     window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih, ch: r.clientHeight, H, extra, ...P };
     if (Math.abs(H - ih) > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => H }); } catch (e) {} }
@@ -10018,14 +10018,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 03:25 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; el.textContent = 'Build Dec 29 03:30 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 03:25 PM';
+{ const mine = 'Dec 29 03:30 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
