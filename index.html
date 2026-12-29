@@ -89,19 +89,22 @@ body.arcRev #review.top #revL{align-items:center}
 <style>html.pwa{--st:max(6px,calc(env(safe-area-inset-top,0px) - 14px))}
 html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overflow:hidden;transform:translateZ(0)}</style>
 <script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it). The phone's own numbers can be wrong (an iPhone Duo reported a screen smaller than its window), so every measure is tried, and Settings > Screen fit adds more by hand, kept on this phone */
-(function () { const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;' + css; (document.body || document.documentElement).appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
+(function () { const ihD = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight'); const REAL_IH = () => ihD && ihD.get ? ihD.get.call(window) : document.documentElement.clientHeight; const probe = css => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;' + css; (document.body || document.documentElement).appendChild(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
   const fix = () => { const r = document.documentElement, sa = (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone;
     let extra = 0, set = false; try { const s = localStorage.getItem('golf.fitExtra'); set = s != null; extra = +s || 0; } catch (e) {}
     if (sa) r.classList.add('pwa'); if (!sa && !extra) { r.classList.remove('pwaGap'); return; }
-    const ih = innerHeight, P = { vh: probe('height:100vh'), lvh: probe('height:100lvh'), dvh: probe('height:100dvh'), sb: probe('height:env(safe-area-inset-bottom,0px)'), st: probe('height:env(safe-area-inset-top,0px)'), oh: outerHeight || 0, vv: window.visualViewport ? Math.round(visualViewport.height) : 0 };
+    const ih = REAL_IH(), P = { vh: probe('height:100vh'), lvh: probe('height:100lvh'), dvh: probe('height:100dvh'), sb: probe('height:env(safe-area-inset-bottom,0px)'), st: probe('height:env(safe-area-inset-top,0px)'), oh: outerHeight || 0, vv: window.visualViewport ? Math.round(visualViewport.height) : 0 };
     const port = ih >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
     const cand = [P.vh, P.lvh, P.dvh, P.oh, P.vv, S].filter(v => v > ih + 8 && v < ih + 220);
-    const H = (cand.length ? Math.max(...cand) : ih) + extra;
+    if (sa && !set && screen.width * 1.15 < innerWidth && ih > 900) extra = 869 - ih;   /* (iPhone Duo, opened full screen: it says 951 tall but only shows 869, so the game fits the part you can see) */
+    const H = ih + extra;   /* (no automatic stretch: on the iPhone Duo the strip can't be drawn into, and stretching only hid the bottom buttons) */
     window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih, ch: r.clientHeight, H, extra, ...P };
-    if (H - ih > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); } else r.classList.remove('pwaGap'); };
-  window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(0, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
-  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
+    if (Math.abs(H - ih) > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => H }); } catch (e) {} }
+    else { r.classList.remove('pwaGap'); try { delete window.innerHeight; } catch (e) {} } };
+  window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(-240, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
+  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; try { delete window.innerHeight; } catch (e) {} fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
 <style>/* (Rhodes, Dec 29) as a home-screen app: the bottom buttons sit low, close to the bottom edge, and whatever strip the phone keeps below the game is the panels' dark green (the phone doesn't let a page draw there) */
+html.pwa #top #bTee,html.pwa #top #info{transform:translateY(calc(-1 * var(--st) - 2px))}
 html.pwa,html.pwa body{background:#0b1710}
 html.pwa body.arc #left{bottom:calc(var(--sb) + 12px)!important}
 html.pwa body.arc #mid{bottom:calc(var(--sb) + 12px)!important}
@@ -10014,15 +10017,15 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
-    if (fv) fv.textContent = v && v.extra ? '+' + v.extra : 'Auto';
-    if (!el) return; el.textContent = 'Build Dec 29 03:14 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (+' + v.extra + ')' : ''}` : ''); };
+    if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
+    if (!el) return; el.textContent = 'Build Dec 29 03:25 PM' + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
-  const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? `Screen stretched ${x} points` : 'Screen fit: automatic'); } fill(); };
+  const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 03:14 PM';
+{ const mine = 'Dec 29 03:25 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
