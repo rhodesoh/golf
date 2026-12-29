@@ -4805,13 +4805,19 @@ function defaultTarget() {
   }
   S.target = { x: best.x, y: best.y };
 }
+// (Rhodes, Dec 29: "the ball does not sit on a tee", the shot controls see-through: the putter had come back on a
+// tee box, from a saved spot or a replay.) On a tee box the putter never stays picked by itself, and a wood is
+// always teed up, unless you took the tee away yourself with the Tee button
+function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'tee') return; const c = CLUBS[S.clubIdx];
+  if (!c || c.kind === 'putter') { S.clubManual = false; updateLock(); S.clubIdx = -1; autoClub(); if (!CLUBS[S.clubIdx] || CLUBS[S.clubIdx].kind === 'putter') { const k = CLUBS.findIndex(q => q.kind === 'wood'); setClub(k < 0 ? 0 : k); } return; }
+  if (!S.teeManual && c.kind === 'wood' && !S.tee) { S.tee = c.id === 'D' ? 'long' : 'short'; updateClubUI(); requestProj(false); try { drawSwing(); } catch (e) {} } } catch (e) {} }
 function address() { try { address0(); } catch (e) { try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
     try { S.mode = 'address'; S.swing = null; $('#dock').classList.remove('hide'); if (!S.target || !isFinite(S.target.x)) defaultTarget(); if (!CLUBS[S.clubIdx]) S.clubIdx = 0; } catch (x) {}
     try { updateClubUI(); } catch (x) {} try { computeProj(false); } catch (x) {} try { frameShot(true); } catch (x) {} try { updateHUD(); } catch (x) {} try { if (ARC.on) arcLayout(); } catch (x) {} } }
 function address0() {
-  S.addrAt = performance.now(); S.mode = 'address'; S.pose = 0; hideReview(); S.metro0 = null; S.cycle0 = performance.now();
+  S.teeManual = false; S.addrAt = performance.now(); S.mode = 'address'; S.pose = 0; hideReview(); S.metro0 = null; S.cycle0 = performance.now();
   $('#dock').classList.remove('hide'); $('#roam').classList.remove('show'); $('#joy').classList.remove('show'); S.walker = null;
   S.ctrl = { height: 0, side: 0, back: 0.5, open: 0 }; S.clubManual = false; updateLock(); sliderShows.forEach(f => f()); S.swing = null;
   defaultTarget(); S.clubIdx = -1; S.aimSet = false; autoClub();
@@ -4822,7 +4828,7 @@ function address0() {
   // every shot after the tee shot: the camera turns (smoothly) so the target is up the screen from the ball
   if (!TRANS && Math.hypot(S.ball.x - COURSE.tee.x, S.ball.y - COURSE.tee.y) > 2 && Math.hypot(S.target.x - S.ball.x, S.target.y - S.ball.y) > 0.5) {
     const r = shotRot(cam.rot); if (Math.abs(r - cam.rot) > 0.01) goal.rot = r; }
-  computeProj(false); frameShot(false); updateHUD();
+  computeProj(false); frameShot(false); updateHUD(); teeGuard();
 }
 
 let projDirty = false, projFast = false, lastProjAt = 0;
@@ -5423,7 +5429,7 @@ function endReplay() {
   if (b.mode === 'done') { S.mode = 'done'; S.pose = 0; $('#done').classList.add('show'); updateHUD(); return; }
   S.mode = 'address'; S.pose = 0; S.swing = null; S.metro0 = null;
   $('#dock').classList.remove('hide'); updateLock(); sliderShows.forEach(f => f()); updateClubUI && updateClubUI();
-  computeProj(false); frameShot(false); updateHUD();
+  computeProj(false); frameShot(false); updateHUD(); teeGuard();
 }
 // Saved replays: "Save replay" (beside Replay in the shot review) keeps the shot - where it was hit from, the club,
 // the whole flight and roll - in a list on this phone (the newest 40). Settings > Saved replays > Watch lists them:
@@ -9602,6 +9608,7 @@ $('#bTeeUp').onclick = () => {
   if (!GRASS.includes(lie())) { toast('You can only tee up on grass'); return; }
   const order = c.id === 'D' ? [null, 'long'] : [null, 'short'];
   S.tee = order[(order.indexOf(S.tee) + 1) % order.length];
+  S.teeManual = true;
   updateClubUI(); requestProj(false); drawSwing(); toast(S.tee ? `${S.tee === 'long' ? 'Long' : 'Short'} tee` : 'No tee');
 };
 const openClubs = () => {
@@ -10004,7 +10011,7 @@ addEventListener('pagehide', () => { if (S.mode === 'address') saveSpot(); });
 function restoreAim() { if (!AIM_BACK) return; const a = AIM_BACK; AIM_BACK = null; try { if (a.club >= 0 && CLUBS[a.club] && !(CLUBS[a.club].kind === 'putter' && !['green', 'fringe'].includes(lie()))) {   /* (never brings back a putter anywhere but on or by the green: that's how a tee shot came back with the putter) */ S.clubIdx = a.club; S.clubManual = true; updateLock(); updateClubUI(); }
   S._full100 = false;   // (coming back to a shot: the target goes exactly where it was, nothing slides it)
   if (a.ctrl && typeof a.ctrl === 'object') { Object.assign(S.ctrl, a.ctrl); try { sliderShows.forEach(f => f()); } catch (e) {} }
-  setTargetWorld({ x: a.tx, y: a.ty }, true); if (a.aim === false) S.aimSet = false; S._full100 = false; setRot(shotRot(cam.rot)); requestProj(false); } catch (e) {} }
+  setTargetWorld({ x: a.tx, y: a.ty }, true); if (a.aim === false) S.aimSet = false; S._full100 = false; setRot(shotRot(cam.rot)); requestProj(false); } catch (e) {} teeGuard(); }
 restoreAim();
 frameShot(true);
 if (CAM_BACK) { restoreCam(CAM_BACK); }
@@ -10023,6 +10030,7 @@ let addressOff = 0;
 { let waitT = 0; setInterval(() => { try {
   if (S.mode === 'wait' && !S.flight) { if (!waitT) waitT = performance.now(); else if (performance.now() - waitT > 4000) { waitT = 0; address(); } } else waitT = 0;
   if (S.mode !== 'address' || S.swing) return;
+  teeGuard();
   const ok = p => p && isFinite(p.x) && isFinite(p.y);
   if (!ok(S.ball)) { const b = S.redo && S.redo.ball; if (ok(b)) S.ball = { x: b.x, y: b.y }; else return; address(); return; }
   if (!ok(S.target) || !S.proj || !S.sol) { defaultTarget(); if (!CLUBS[S.clubIdx]) autoClub(); computeProj(false); }
@@ -10069,14 +10077,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 04:48 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 05:22 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 04:48 PM';
+{ const mine = 'Dec 29 05:22 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); const m = /Build ([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());
       if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
