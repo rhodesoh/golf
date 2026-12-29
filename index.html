@@ -86,6 +86,13 @@ body.arcRev #review.top #revL{align-items:center}
 #mixer h4.albHead button{margin-left:auto;order:2}#mixer h4.albHead small{order:3;flex-basis:100%;padding-left:21px}
 #mixer ul.albShut{display:none!important}
 </style>
+<style>html.pwaGap{--st:max(6px,calc(env(safe-area-inset-top,0px) - 14px))}
+html.pwaGap body{position:fixed;left:0;top:0;width:100%;height:var(--appH);overflow:hidden;transform:translateZ(0)}</style>
+<script>/* (Rhodes, Dec 29) as a home-screen app some phones hand the page a window shorter than the screen, leaving a bare green strip at the bottom: stretch the page to the whole screen (every layer and button moves with it), and tuck the top bar a little closer to the clock */
+(function () { const fix = () => { const sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone, r = document.documentElement;
+  if (!sa) return; const port = innerHeight >= innerWidth, H = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), gap = Math.round(H - innerHeight);
+  if (gap > 8 && gap < 160) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); } else r.classList.remove('pwaGap'); };
+  fix(); addEventListener('resize', fix); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); })();</script>
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;z-index:200;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);display:grid;place-items:center;transition:opacity .4s ease"><div style="display:grid;gap:10px;justify-items:center"><div style="font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;letter-spacing:.5px">Striped Golf</div><div id="bootMsg" style="font:italic 500 16px Fraunces,Georgia,serif;color:#efe7d4;opacity:.85;min-height:20px"></div><div id="bootBar" style="width:150px;height:3px;border-radius:2px;background:rgba(239,231,212,.15);overflow:hidden;display:none"><i style="display:block;height:100%;width:40%;background:#d9b45a;border-radius:2px;animation:bootRun 1.1s ease-in-out infinite"></i></div></div></div>
@@ -4523,7 +4530,7 @@ function resize() {
   // the screen's size as the pictures themselves are laid out (not the window's own numbers: in an app's web view on a
   // phone those can be off by a toolbar), and every layer pinned to exactly that, so the ground and everything drawn
   // over it (grid, lines, ball, trees) share one size and one middle and can't slide apart
-  { const r = document.documentElement.getBoundingClientRect(), vw = Math.round(Math.max(1, r.width || innerWidth)), vh = Math.round(Math.max(1, document.documentElement.clientHeight || innerHeight));
+  { const r = document.documentElement.getBoundingClientRect(), vw = Math.round(Math.max(1, r.width || innerWidth)), vh = Math.round(Math.max(1, document.documentElement.classList.contains('pwaGap') ? document.body.getBoundingClientRect().height : (document.documentElement.clientHeight || innerHeight)));   /* (home-screen app with a short window: the page is stretched to the whole screen, so the layers are too) */
     W = vw; H = vh; for (const id of ['gl', 'world', 'windfx', 'fx']) { const c = document.getElementById(id); if (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.inset = 'auto'; c.style.left = '0px'; c.style.top = '0px'; } } }
   DPR2 = Math.min(DPR, 2); cv.width = Math.round(W * DPR2); cv.height = Math.round(H * DPR2); fxc.width = Math.round(W * DPR); fxc.height = Math.round(H * DPR);
   for (const id of ['swing', 'lie', 'shape']) { const c = $('#' + id), r = { width: c.offsetWidth, height: c.offsetHeight }; if (r.width) { c.width = Math.round(r.width * DPR); c.height = Math.round(r.height * DPR); } }   // (a box hidden on putts keeps its size)
@@ -5177,7 +5184,7 @@ const MUSIC = (() => {
     // songs only on this phone (added before, or while the account wasn't answering) go up now
     for (const sg of mine) if (!sg.cid && sg.blob) await cloudUp(sg); }
   async function cloudUp(sg) { if (!CLOUD || !sg.blob) return false; const mb = sg.blob.size / 1048576;
-    if (mb > MAXMB) { toast(`${sg.name} is ${mb.toFixed(0)} MB: too big to keep in your account (up to ${MAXMB} MB), so it stays on this phone only`); return false; }
+    if (mb > MAXMB) { toast(`${sg.name} plays on this phone. At ${mb.toFixed(0)} MB it's too big to copy to your other devices (the limit is ${MAXMB} MB)`); return false; }
     const cid = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), u8 = new Uint8Array(await sg.blob.arrayBuffer()), n = Math.ceil(u8.length / PART);
     try { for (let k = 0; k < n; k++) { await CLOUD.bits.doc(cid + '_' + k).set({ d: B64.enc(u8.subarray(k * PART, (k + 1) * PART)) }); if (n > 4 && k % 4 === 3) toast(`Saving ${sg.name} to your account… ${Math.round((k + 1) / n * 100)}%`); }
       await CLOUD.meta.doc(cid).set({ name: sg.name, type: sg.blob.type || 'audio/mpeg', size: u8.length, parts: n, t: Date.now() });
