@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 09:06 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 09:34 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     if (!m || m[1] === mine || window.__golfPlayed) return; try { if (sessionStorage.getItem('golf.updTry') === m[1]) return; sessionStorage.setItem('golf.updTry', m[1]); } catch (e) {}
     location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); }).catch(() => {});
@@ -2235,7 +2235,7 @@ const ENV = (() => { let e = {}; try { e = JSON.parse(localStorage.getItem('golf
 // every beam of nearly red-gold light runs very long; the shade a deep blue
 // (Rhodes, Dec 29) Night on every course: moonlight, and stadium lights on tall poles along every hole, aimed down
 // at the grass (lighting the course, never shining at the camera). Turtle Bay is always night
-const NIGHT = TB || (ENV.tod === 'night' && !!window.__NIGHT_OK);
+const NIGHT = TB || ENV.tod === 'night', STAD = NIGHT && !TB;   // (STAD: night lit only by the stadium lights)
 const DAWN = ENV.tod === 'dawn' && !TB;
 const ENV_SUN = DAWN ? { h: null, z: 0.075 } : ENV.tod === 'midday' ? { h: [0.12, -0.99], z: 1.45 } : ENV.tod === 'afternoon' ? { h: [-0.86, -0.5], z: 0.6 } : ENV.tod === 'evening' ? { h: [-0.97, 0.24], z: 0.16 } : null;
 const CLOUDY = ENV.sky === 'cloudy' && !NIGHT;
@@ -2834,10 +2834,10 @@ if (TB && RD.AP) { const okAt = (x, y) => { const s = surfAt(x, y); return s !==
   for (const b of BUILDS) { const n = Math.min(3, Math.max(2, Math.round(b.r / 8))); for (let k = 0; k < n; k++) { const a = k / n * 6.283, x = b.cx + Math.cos(a) * (b.r + 5), y = b.cy + Math.sin(a) * (b.r + 5); if (okAt(x, y)) LAMPS.push({ x, y, tall: true, warm: 1 }); } }
   if (PRAC_MAT) { const m = PRAC_MAT, ca = Math.cos(m.a), sa = Math.sin(m.a); for (const o of [-24, -8, 8, 24]) LAMPS.push({ x: m.cx - ca * 6 - sa * o, y: m.cy - sa * 6 + ca * o, flood: true }); } }
 if (NIGHT && !TB) { const okAt = (x, y) => { const s = surfAt(x, y); return s !== 'fairway' && s !== 'green' && s !== 'tee' && s !== 'water' && s !== 'sand' && s !== 'fringe' && !inBuilding(x, y, 3) && !(CART.segs.length && cartDist(x, y) < 3) && !(AUP.map.size && auPathDist(x, y) < 3); };
-  const put = (x, y, ax, ay) => { for (const k of [1, 1.25, 1.55, 0.8]) { const px = ax + (x - ax) * k, py = ay + (y - ay) * k; if (okAt(px, py) && !LAMPS.some(l => l.stad && Math.hypot(l.x - px, l.y - py) < 45)) { LAMPS.push({ x: px, y: py, flood: true, stad: true, ax, ay }); return; } } };
+  const put = (x, y, ax, ay) => { for (const k of [1, 1.25, 1.55, 0.8]) { const px = ax + (x - ax) * k, py = ay + (y - ay) * k; if (okAt(px, py) && !LAMPS.some(l => l.stad && Math.hypot(l.x - px, l.y - py) < 34)) { LAMPS.push({ x: px, y: py, flood: true, stad: true, ax, ay }); return; } } };
   for (const h of ALLH) { const t = h.teeBox || (h.teeBoxes && h.teeBoxes[0]), g = h.green; if (!t || !g) continue; const tx = t.cx, ty = t.cy, gx = g.x, gy = g.y, L = Math.hypot(gx - tx, gy - ty); if (L < 20) continue;
-    const ux = (gx - tx) / L, uy = (gy - ty) / L, n = Math.max(1, Math.round(L / 75)); let side = 1;
-    for (let k = 0; k <= n; k++) { const s = L * k / n, cx = tx + ux * s, cy = ty + uy * s, off = 36 + hash(h.n, k) * 8; put(cx - uy * off * side, cy + ux * off * side, cx, cy); side = -side; }
+    const ux = (gx - tx) / L, uy = (gy - ty) / L, n = Math.max(1, Math.round(L / 65));
+    for (let k = 0; k <= n; k++) { const s = L * k / n, cx = tx + ux * s, cy = ty + uy * s; for (const side of [1, -1]) { const off = 32 + hash(h.n * 3 + side, k) * 8; put(cx - uy * off * side, cy + ux * off * side, cx, cy); } }
     put(gx + uy * 34, gy - ux * 34, gx, gy); put(gx - uy * 34 + ux * 20, gy + ux * 34 + uy * 20, gx, gy); } }
 // San Juan Hills' range: tall netting down both sides, on poles every 25 m, each pole carrying a pair of flood lights
 // facing in over the range (daytime: unlit)
@@ -2880,7 +2880,7 @@ function drawNet(o) { const hz = HZ * cam.z;
   ctx.fillStyle = 'rgba(20,24,22,0.34)'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by - H); ctx.lineTo(ax, ay - H); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(30,32,30,0.65)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k <= 6; k++) { const f = k / 6; ctx.moveTo(ax, ay - H * f); ctx.lineTo(bx, by - H * f); } ctx.stroke(); }
 const LAMPMAP = (() => { if (!LAMPS.length) return null; const W0 = COURSE.world, S = TB ? 2 : 4, nx = Math.ceil((W0.x1 - W0.x0) / S) + 1, ny = Math.ceil((W0.y1 - W0.y0) / S) + 1, R = new Float32Array(nx * ny), U = new Float32Array(nx * ny);
-  for (const l of LAMPS) { const rr = l.stad ? 120 : l.flood ? 90 : l.up ? 5 : l.tall ? 34 : 13, r0 = l.stad ? 52 : l.flood ? 34 : l.up ? 1.6 : l.tall ? 10 : 3.4, I = l.stad ? 0.62 : l.flood ? 0.3 : l.up ? 0.9 : l.tall ? (l.warm ? 0.7 : 0.85) : 0.8, i0 = Math.floor((l.x - rr - W0.x0) / S), i1 = Math.ceil((l.x + rr - W0.x0) / S), j0 = Math.floor((l.y - rr - W0.y0) / S), j1 = Math.ceil((l.y + rr - W0.y0) / S);
+  for (const l of LAMPS) { const rr = l.stad ? 110 : l.flood ? 90 : l.up ? 5 : l.tall ? 34 : 13, r0 = l.stad ? 40 : l.flood ? 34 : l.up ? 1.6 : l.tall ? 10 : 3.4, I = l.stad ? 0.5 : l.flood ? 0.3 : l.up ? 0.9 : l.tall ? (l.warm ? 0.7 : 0.85) : 0.8, i0 = Math.floor((l.x - rr - W0.x0) / S), i1 = Math.ceil((l.x + rr - W0.x0) / S), j0 = Math.floor((l.y - rr - W0.y0) / S), j1 = Math.ceil((l.y + rr - W0.y0) / S);
     for (let j = Math.max(0, j0); j <= Math.min(ny - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) { const d = Math.hypot(W0.x0 + i * S - l.x, W0.y0 + j * S - l.y); if (d > rr) continue;
       const v = I / (1 + (d / r0) * (d / r0)) * (1 - smooth01(d / rr)); if (l.up) U[j * nx + i] += v; else R[j * nx + i] += v; } }
   const D = new Uint8Array(nx * ny * 4); for (let o = 0; o < nx * ny; o++) { D[o * 4] = Math.round(255 * Math.sqrt(Math.min(1, R[o]))); D[o * 4 + 1] = Math.round(255 * Math.sqrt(Math.min(1, U[o]))); D[o * 4 + 3] = 255; }
@@ -3208,10 +3208,10 @@ void main() {
 let MOWH = [0, 1];
 // The sky, matched to the course photos (Pebble Beach and Augusta on a clear morning): a deep clear blue overhead,
 // paling to a soft hazy blue-white at the horizon; the far land and trees fade into that same horizon color.
-const SKY_H = NIGHT ? 'vec3(0.13, 0.18, 0.31)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.74, 0.66, 0.64)' : 'vec3(0.8, 0.82, 0.85)') : DAWN ? 'vec3(1.0, 0.52, 0.3)' : ENV.tod === 'evening' ? 'vec3(0.98, 0.7, 0.48)' : ENV.tod === 'midday' ? 'vec3(0.78, 0.87, 0.95)' : 'vec3(0.80, 0.88, 0.92)',
-  SKY_Z = NIGHT ? 'vec3(0.02, 0.04, 0.13)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.42, 0.42, 0.5)' : 'vec3(0.6, 0.64, 0.7)') : DAWN ? 'vec3(0.13, 0.17, 0.38)' : ENV.tod === 'evening' ? 'vec3(0.28, 0.34, 0.58)' : ENV.tod === 'midday' ? 'vec3(0.26, 0.52, 0.88)' : 'vec3(0.33, 0.58, 0.84)',
-  SKY_M = NIGHT ? 'vec3(0.035, 0.06, 0.16)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.6, 0.55, 0.58)' : 'vec3(0.72, 0.75, 0.79)') : DAWN ? 'vec3(0.55, 0.36, 0.46)' : ENV.tod === 'evening' ? 'vec3(0.74, 0.56, 0.6)' : ENV.tod === 'midday' ? 'vec3(0.5, 0.7, 0.9)' : 'vec3(0.56, 0.74, 0.88)',
-  HAZE = NIGHT ? 'vec3(0.12, 0.17, 0.29)' : CLOUDY ? 'vec3(0.74, 0.76, 0.79)' : DAWN ? 'vec3(0.82, 0.55, 0.48)' : ENV.tod === 'evening' ? 'vec3(0.84, 0.74, 0.7)' : 'vec3(0.68, 0.78, 0.86)';   // (Turtle Bay: the night sky, a deep navy)
+const SKY_H = STAD ? 'vec3(0.03, 0.04, 0.07)' : NIGHT ? 'vec3(0.13, 0.18, 0.31)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.74, 0.66, 0.64)' : 'vec3(0.8, 0.82, 0.85)') : DAWN ? 'vec3(1.0, 0.52, 0.3)' : ENV.tod === 'evening' ? 'vec3(0.98, 0.7, 0.48)' : ENV.tod === 'midday' ? 'vec3(0.78, 0.87, 0.95)' : 'vec3(0.80, 0.88, 0.92)',
+  SKY_Z = STAD ? 'vec3(0.008, 0.012, 0.035)' : NIGHT ? 'vec3(0.02, 0.04, 0.13)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.42, 0.42, 0.5)' : 'vec3(0.6, 0.64, 0.7)') : DAWN ? 'vec3(0.13, 0.17, 0.38)' : ENV.tod === 'evening' ? 'vec3(0.28, 0.34, 0.58)' : ENV.tod === 'midday' ? 'vec3(0.26, 0.52, 0.88)' : 'vec3(0.33, 0.58, 0.84)',
+  SKY_M = STAD ? 'vec3(0.014, 0.02, 0.05)' : NIGHT ? 'vec3(0.035, 0.06, 0.16)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.6, 0.55, 0.58)' : 'vec3(0.72, 0.75, 0.79)') : DAWN ? 'vec3(0.55, 0.36, 0.46)' : ENV.tod === 'evening' ? 'vec3(0.74, 0.56, 0.6)' : ENV.tod === 'midday' ? 'vec3(0.5, 0.7, 0.9)' : 'vec3(0.56, 0.74, 0.88)',
+  HAZE = STAD ? 'vec3(0.03, 0.04, 0.07)' : NIGHT ? 'vec3(0.12, 0.17, 0.29)' : CLOUDY ? 'vec3(0.74, 0.76, 0.79)' : DAWN ? 'vec3(0.82, 0.55, 0.48)' : ENV.tod === 'evening' ? 'vec3(0.84, 0.74, 0.7)' : 'vec3(0.68, 0.78, 0.86)';   // (Turtle Bay: the night sky, a deep navy)
 // ---------------- 3D objects: trees, bushes, buildings, streets ----------------
 // Real 3D shapes drawn on the graphics chip into the same picture as the ground, so hills hide them and they hide each
 // other properly: every tree is a little solid model (a trunk and limbs under clumps of leaves, shaped by its kind),
@@ -3657,7 +3657,7 @@ void main() { float c = cos(iR), s = sin(iR); bool trunk = aK.x < 0.5;
   bool flower = aK.x > 1.5; vec3 n0 = trunk ? aN : vec3(aN.xy / iS.y, aN.z / iS.x); vec3 n = normalize(vec3(n0.x * c - n0.y * s, n0.x * s + n0.y * c, n0.z));
   gl_Position = place(iP.xy + xy, iP.z + aP.z * iS.x); vW = vec3(iP.xy + xy, iP.z + aP.z * iS.x) + vec3(iP.x * 0.37, 0., 0.); vLeaf = trunk ? 0. : flower ? 2. : 1.;
   float nd = dot(n, SUN), up = n.z * 0.5 + 0.5, hv = fract(sin(dot(iP.xy, vec2(12.9898, 78.233))) * 43758.5), hv2 = fract(hv * 7.31);
-  vec3 sky = ${NIGHT ? 'vec3(0.14, 0.19, 0.33)' : 'vec3(0.46, 0.54, 0.74)'} * (0.62 + 0.5 * up) * ${ENVC.tsky.toFixed(2)}, sunC = ${NIGHT ? 'vec3(0.46, 0.55, 0.76)' : 'vec3(1.18, 1.07, 0.88)'} * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')});   // (Turtle Bay: moonlight)
+  vec3 sky = ${STAD ? 'vec3(0.012, 0.016, 0.03)' : NIGHT ? 'vec3(0.14, 0.19, 0.33)' : 'vec3(0.46, 0.54, 0.74)'} * (0.62 + 0.5 * up) * ${ENVC.tsky.toFixed(2)}, sunC = ${STAD ? 'vec3(0.02, 0.025, 0.04)' : NIGHT ? 'vec3(0.46, 0.55, 0.76)' : 'vec3(1.18, 1.07, 0.88)'} * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')});   // (Turtle Bay: moonlight)
   vec3 col;
   if (trunk) { float lam = max(0., nd); col = iBark * (sky * 0.8 + sunC * lam * 0.75) * (0.62 + 0.38 * smoothstep(0., 0.25, aP.z)); }
   else { float wrap = clamp((nd + 0.4) / 1.4, 0., 1.); wrap *= wrap;
@@ -3667,10 +3667,10 @@ void main() { float c = cos(iR), s = sin(iR); bool trunk = aK.x < 0.5;
     float lit = wrap * (0.25 + 0.75 * self);
     col = leaf * (sky * (0.55 + 0.25 * lowr) + sunC * lit * 0.95) * (0.58 + 0.42 * lowr);
     // the low morning sun turns the lit leaves a shining yellow-gold (strongest on the sunniest side of each crown)
-    if (!flower) col += vec3(0.3, 0.22, 0.03) * pow(lit, 2.2) * (0.45 + 0.55 * lowr) * (0.6 + 0.8 * dot(iLeaf, vec3(0.3, 0.6, 0.1)) / 0.2);
+    if (!flower && !STAD) col += vec3(0.3, 0.22, 0.03) * pow(lit, 2.2) * (0.45 + 0.55 * lowr) * (0.6 + 0.8 * dot(iLeaf, vec3(0.3, 0.6, 0.1)) / 0.2);
     col *= 0.88 + 0.24 * aK.y; }
   ${NIGHT ? `{ vec2 L2 = textureLod(uLp, (iP.xy + xy - uLpB.xy) / uLpB.zw, 0.).rg; L2 *= L2; float zz = aP.z * iS.x; vec3 alb = trunk || flower ? iBark : iLeaf;   // the lamps and uplights: warm gold on trunks and fronds
-    col += alb * (trunk ? vec3(1.35, 0.9, 0.45) : vec3(1.2, 1.05, 0.5)) * (L2.x * 1.9 / (1. + zz * zz / 40.) + L2.y * (trunk ? 2.6 : 2.1) * (0.55 + 0.45 * smoothstep(0., 0.6, aP.z))); }` : ''}
+    col += alb * ${STAD ? `vec3(1.0, 1.05, 0.95) * min(L2.x, 1.) * 1.3 / (1. + zz * zz / 900.)` : `(trunk ? vec3(1.35, 0.9, 0.45) : vec3(1.2, 1.05, 0.5)) * (L2.x * 1.9 / (1. + zz * zz / 40.) + L2.y * (trunk ? 2.6 : 2.1) * (0.55 + 0.45 * smoothstep(0., 0.6, aP.z)))`}; }` : ''}
   vFg = smoothstep(1., 5., gl_Position.w - 1.); vCol = col; vTone = aK.y; }`;   // (vFg: far trees fade into the haze, like the ground)
   const FS_C = `#version 300 es
 precision mediump float; in vec3 vCol; in float vTone; out vec4 frag; void main() { frag = vec4(vCol, 1.); }`;
@@ -3701,7 +3701,7 @@ void main() { float H = vI.x, R = vI.y, tr = vI.z, cz = vZ.x * H, vz = vZ.y * H,
   float a = max(crown * 0.9, trunk * 0.85); if (a < 0.01) discard; frag = vec4(a); }`;
   const VS_B = HEAD + `in vec3 aP; in vec3 aN; in vec3 aC; out vec3 vCol; out float vTone;
 void main() { gl_Position = place(aP.xy, aP.z); float lam = max(0., dot(aN, SUN));
-  vCol = mix(aC * ${NIGHT ? '(vec3(0.15, 0.2, 0.34) + vec3(0.44, 0.53, 0.74) * lam + vec3(1.3, 0.92, 0.52) * 2.0 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.))' : `(vec3(0.46, 0.54, 0.74) * ${ENVC.tsky.toFixed(2)} * (0.34 + 0.5 * max(aN.z, 0.)) + vec3(1.18, 1.07, 0.88) * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')}) * lam * 0.95)`   /* (Rhodes: the side away from the sun much darker) */}, ${SKY_H}, smoothstep(1., 5., gl_Position.w - 1.)); vTone = 0.; }`;
+  vCol = mix(aC * ${STAD ? '(vec3(0.02, 0.025, 0.045) + vec3(1.0, 1.04, 0.96) * 1.1 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.) * (0.55 + 0.45 * max(aN.z, 0.)))' : NIGHT ? '(vec3(0.15, 0.2, 0.34) + vec3(0.44, 0.53, 0.74) * lam + vec3(1.3, 0.92, 0.52) * 2.0 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.))' : `(vec3(0.46, 0.54, 0.74) * ${ENVC.tsky.toFixed(2)} * (0.34 + 0.5 * max(aN.z, 0.)) + vec3(1.18, 1.07, 0.88) * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')}) * lam * 0.95)`   /* (Rhodes: the side away from the sun much darker) */}, ${SKY_H}, smoothstep(1., 5., gl_Position.w - 1.)); vTone = 0.; }`;
   const mk = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
   const FS_T = `#version 300 es
@@ -3936,7 +3936,7 @@ void main() {
   vec2 w = vec2(U * c + V * s, -U * s + V * c), t = tc(w);
   bool farM = false; vec3 farCol = vec3(0.);
   if (t.x < 0. || t.x > 1. || t.y < 0. || t.y > 1.) { ${FARX ? (PB ? `if (w.y + 0.75 * w.x < -330.) t = clamp(t, vec2(0.0008), vec2(0.9992)); else { farM = true; vec2 tf = vec2((w.x - uFB.x) / (uFB.z - uFB.x), (uFB.w - w.y) / (uFB.w - uFB.y)); farCol = tf.x > 0. && tf.x < 1. && tf.y > 0. && tf.y < 1. ? texture(uF, tf).rgb : ${FARCV} * (0.85 + 0.3 * vn(w * 0.21 + 2.)); t = clamp(t, vec2(0.0008), vec2(0.9992)); }` : COAST && !TB ? `if (w.y + 1.5 * w.x < -1550.) { frag = vec4(vec3(0.17, 0.42, 0.48), 1.); return; } else { farM = true; vec2 tf = vec2((w.x - uFB.x) / (uFB.z - uFB.x), (uFB.w - w.y) / (uFB.w - uFB.y)); farCol = tf.x > 0. && tf.x < 1. && tf.y > 0. && tf.y < 1. ? texture(uF, tf).rgb : ${FARCV} * (0.85 + 0.3 * vn(w * 0.21 + 2.)); t = clamp(t, vec2(0.0008), vec2(0.9992)); }` : TP ? `if (w.x < -600. - max(w.y, 0.) * 0.2) t = clamp(t, vec2(0.0008), vec2(0.9992)); else { farM = true; vec2 tf = vec2((w.x - uFB.x) / (uFB.z - uFB.x), (uFB.w - w.y) / (uFB.w - uFB.y)); farCol = tf.x > 0. && tf.x < 1. && tf.y > 0. && tf.y < 1. ? texture(uF, tf).rgb : ${FARCV} * (0.85 + 0.3 * vn(w * 0.21 + 2.)); t = clamp(t, vec2(0.0008), vec2(0.9992)); }` : `{ farM = true; vec2 tf = vec2((w.x - uFB.x) / (uFB.z - uFB.x), (uFB.w - w.y) / (uFB.w - uFB.y)); farCol = tf.x > 0. && tf.x < 1. && tf.y > 0. && tf.y < 1. ? texture(uF, tf).rgb : ${FARCV} * (0.85 + 0.3 * vn(w * 0.21 + 2.)); t = clamp(t, vec2(0.0008), vec2(0.9992)); }`) : PB ? `if (w.y + 0.75 * w.x < -330.) t = clamp(t, vec2(0.0008), vec2(0.9992)); else { frag = vec4(vec3(0.17, 0.24, 0.12) * (0.85 + 0.3 * vn(w * 0.21 + 2.)), 1.); return; }`   /* (Pebble, Dec 28: the open sea is the drawn sea carried on from the picture's edge, with no seam) */ : COAST ? `frag = vec4(${TB ? 'true' : PB ? 'w.y + 0.75 * w.x < -330.' : 'w.y + 1.5 * w.x < -1550.'} ? ${PB || TB ? 'vec3(0.035, 0.12, 0.25)' : 'vec3(0.17, 0.42, 0.48)'} : vec3(0.17, 0.24, 0.12) * (0.85 + 0.3 * vn(w * 0.21 + 2.)), 1.); return;` : DS ? `{ vec2 tf = vec2((w.x - uFB.x) / (uFB.z - uFB.x), (uFB.w - w.y) / (uFB.w - uFB.y)); vec3 fc = tf.x > 0. && tf.x < 1. && tf.y > 0. && tf.y < 1. ? texture(uF, tf).rgb : vec3(0.15, 0.25, 0.13) * (0.85 + 0.3 * vn(w * 0.21 + 2.));
-    frag = vec4(fc, 1.); return; }` : TP ? `if (w.x < -600. - max(w.y, 0.) * 0.2) t = clamp(t, vec2(0.0008), vec2(0.9992)); else { frag = vec4(pal(0, 1.5), 1.); return; }`   /* (Dec 28: the open sea is the drawn sea carried on from the picture's edge, so the two match in every light, with no seam) */   /* (Torrey Pines: the Pacific runs on out to the horizon) */ : 'frag = vec4(pal(0, 1.5), 1.); return;'} }   /* (Disney: past the part built in full, the land around painted from the map, so the picture never just stops) */
+    ${STAD ? 'fc *= vec3(0.05, 0.06, 0.09);' : ''} frag = vec4(fc, 1.); return; }` : TP ? `if (w.x < -600. - max(w.y, 0.) * 0.2) t = clamp(t, vec2(0.0008), vec2(0.9992)); else { frag = vec4(pal(0, 1.5)${STAD ? ' * vec3(0.05, 0.06, 0.09)' : ''}, 1.); return; }`   /* (Dec 28: the open sea is the drawn sea carried on from the picture's edge, so the two match in every light, with no seam) */   /* (Torrey Pines: the Pacific runs on out to the horizon) */ : 'frag = vec4(pal(0, 1.5)' + (STAD ? ' * vec3(0.05, 0.06, 0.09)' : '') + ', 1.); return;'} }   /* (Disney: past the part built in full, the land around painted from the map, so the picture never just stops) */
   vec4 a = texture(uA, t), b = texture(uB, t);
   float dW = dec(a.r), dS = dec(a.g), dG = dec(a.b), dF = dec(a.a), dT = dec(b.r), dFw = dec(b.g), dO = dec(b.b), dP = -1.;
   if (farM) { dW = -9.; dS = -9.; dG = -9.; dF = -9.; dT = -9.; dFw = -9.; dO = 9.; }
@@ -4200,7 +4200,7 @@ vec3 farL(vec3 c, vec2 w) { bool wat = c.b > c.g + 0.03;
     gc = mix(gc, vec3(0.28, 0.38, 0.16), smoothstep(0.6, 0.95, cr) * cr2 * 0.6); c = mix(gc, vec3(0.36, 0.46, 0.22), smoothstep(0.74, 0.8, gap) * 0.8);`}
     c *= 0.72 + 0.4 * clamp(vLit, 0., 1.3); }
   else c = mix(c, vec3(0.32, 0.52, 0.68), 0.3 * smoothstep(0.5, 3., vFog));
-  ${NIGHT ? 'c *= wat ? vec3(0.62, 0.72, 0.98) : vec3(0.45, 0.55, 0.82);   // (moonlit, like the rest of the island)' : ''}
+  ${STAD ? 'c *= wat ? vec3(0.07, 0.08, 0.12) : vec3(0.05, 0.06, 0.09);   // (stadium nights: the sea and the far land in the dark)' : NIGHT ? 'c *= wat ? vec3(0.62, 0.72, 0.98) : vec3(0.45, 0.55, 0.82);   // (moonlit, like the rest of the island)' : ''}
   return mix(c, mix(${HAZE}, ${SKY_H}, smoothstep(2., 5., vFog)), smoothstep(0.9, 5., vFog)); }
 `;
     fsrc = fs.replace('void main() {', FARL + 'void main() {').replace(/if \(t\.x < 0\. \|\| t\.x > 1\. \|\| t\.y < 0\. \|\| t\.y > 1\.\) \{[\s\S]*?\}   \/\* \(Disney/, m => m.replace(/frag = vec4\(/g, 'frag = vec4(farL(').replace(/, 1\.\); return;/g, ', w), 1.); return;'))
@@ -4274,14 +4274,14 @@ vec3 farL(vec3 c, vec2 w) { bool wat = c.b > c.g + 0.03;
     ${ENVC.lit} amb *= ${ENVC.amb};
     ${NIGHT ? `// night: the moon's cool light and the dark blue of the night sky in the shade; the lamps' warm pools on top, and their
     // light shimmering in long streaks on the water toward you
-    vec3 alb = col; col *= mix(vec3(0.15, 0.2, 0.34), vec3(0.44, 0.53, 0.74), min(lit, 1.));   // (moonlight: enough to read the course, but the lamps are the main light)
+    vec3 alb = col; col *= ${STAD ? 'vec3(0.022, 0.028, 0.05)' : 'mix(vec3(0.15, 0.2, 0.34), vec3(0.44, 0.53, 0.74), min(lit, 1.))'};   // (stadium nights: almost no moon at all, the lights are the only light)   // (moonlight: enough to read the course, but the lamps are the main light)
     vec2 L2 = texture(uLp, (w - uLpB.xy) / uLpB.zw).rg; L2 *= L2;
-    col += alb * vec3(1.3, 0.92, 0.52) * (L2.x * 2.3 + L2.y * 1.0);   // (the lamps: soft and small)
+    col += alb * ${STAD ? 'vec3(1.0, 1.05, 0.95) * min(L2.x, 1.) * 1.25' : 'vec3(1.3, 0.92, 0.52) * (L2.x * 2.3 + L2.y * 1.0)'};   // (the lamps: soft and small)
     if (dW > 0.) { vec2 up = vec2(sin(uRot), cos(uRot)); float rf = 0.;
       for (int k = 1; k <= 8; k++) { vec2 q = w + up * (float(k) * 2.6); float v = texture(uLp, (q - uLpB.xy) / uLpB.zw).r; rf += v * v * (1. - float(k) / 9.); }
       float sh = smoothstep(0.35, 0.8, vn(vec2(w.x * 1.6 + uTime * 0.4, w.y * 0.5 - uTime * 0.3) + 7.) * 0.6 + vn(vec2(w.x * 4.5, w.y * 1.2 + uTime * 0.9)) * 0.4);
-      col += vec3(1.0, 0.72, 0.4) * rf * (0.25 + 1.3 * sh) * 0.38 * smoothstep(0., 1.5, dW); }
-    { float lu = dot(col, vec3(0.3, 0.59, 0.11)); col = max(vec3(0.), mix(vec3(lu), col, 1.28)) * vec3(0.95, 1.0, 1.06); }
+      col += ${STAD ? 'vec3(0.85, 0.9, 1.0)' : 'vec3(1.0, 0.72, 0.4)'} * rf * (0.25 + 1.3 * sh) * ${STAD ? '0.06' : '0.38'} * smoothstep(0., 1.5, dW); }
+    { float lu = dot(col, vec3(0.3, 0.59, 0.11)); col = max(vec3(0.), mix(vec3(lu), col, ${STAD ? '1.0' : '1.28'})) * ${STAD ? 'vec3(1.)' : 'vec3(0.95, 1.0, 1.06)'}; }
     ${TB ? '' : 'if (false)'} { float rim = dG > -7. ? exp(-abs(dG) / 2.2) : 0., pu = 0.75 + 0.25 * sin(uTime * 0.9 + w.x * 0.05 + w.y * 0.04);   // the greens glow softly at their edges, a slow cyan-violet pulse
       col += mix(vec3(0.05, 0.22, 0.32), vec3(0.2, 0.1, 0.34), 0.5 + 0.5 * sin(w.x * 0.03 - w.y * 0.02)) * rim * pu * 0.55; }   // (rich color: a little more saturated, a touch of night blue)
     if (false)` : ''}
@@ -4395,7 +4395,7 @@ void main() { float y = gl_FragCoord.y - uRes.y * 0.5 - uYh, t = clamp(y / (uRes
     const VIS = screenWorld(); const tsx = O3 ? O3.shadows({ vis: VIS, cu, cv: cv_, z: cam.z * gs, gw, gh, lc, lb: [HG.x0, HG.y0, HG.s], ln: [HG.nx, HG.ny], lr: LR }) : null;
     gl.useProgram(prog); gl.viewport(0, 0, gw, gh); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tsx); gl.uniform1i(Ul.uTS, 6); gl.uniform1f(Ul.uTSon, tsx ? 1 : 0);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tL);
-    gl.clearColor(...(NIGHT ? [0.13, 0.18, 0.31] : [0.80, 0.88, 0.92]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(...(STAD ? [0.03, 0.04, 0.07] : NIGHT ? [0.13, 0.18, 0.31] : [0.80, 0.88, 0.92]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // the sky: from the horizon's pale haze up to a clear blue (only seen when the camera looks out low across the course)
     if (FULL3D() && SKYP) { const yh = ISO * D0 / HZ * cam.z * gs;   // (how far above the middle of the screen the horizon is)
       if (yh < gh * 0.5) { gl.disable(gl.DEPTH_TEST); gl.useProgram(SKYP.p); gl.uniform2f(SKYP.res, gw, gh); gl.uniform1f(SKYP.yh, yh); gl.bindBuffer(gl.ARRAY_BUFFER, VBUF);
@@ -5382,7 +5382,7 @@ function hit(shot) {
   const L = sh.launch || SHOTS.launchFor(club, sh.ctrl, sh.speed, sh.yaw + (RANGE_ON() ? 0 : sideLie().yaw), [S.ball.x, S.ball.y, heightAt(S.ball.x, S.ball.y)], sh.mods);
   const res = PHYS.simulate(L, { ...env(), rand: Math.random });
   // everything needed to take this shot again (Redo shot): where the ball was, the card, the marks it's about to make
-  S.redo = { ball: { ...S.ball }, tee: S.tee, plug: S.plug, hole: S.hole, target: { ...S.target }, ctrl: { ...S.ctrl }, clubIdx: S.clubIdx,
+  S.redo = { hs: S.hs ? { ...S.hs } : null, ball: { ...S.ball }, tee: S.tee, plug: S.plug, hole: S.hole, target: { ...S.target }, ctrl: { ...S.ctrl }, clubIdx: S.clubIdx,
     clubManual: S.clubManual, want: S.want, card: JSON.stringify(card.holes[S.hole] || null), divN: (S.divots || []).length,
     aimSet: S.aimSet, pinIn: S.pinIn, cam: { x: cam.x, y: cam.y, z: cam.z, rot: cam.rot }, userZ: S.userZ ? { ...S.userZ } : null };
   S.prev = { x: S.ball.x, y: S.ball.y }; if (!S.practice) { cardStroke(1); if (!S.hs || S.hs.hole !== S.hole) S.hs = { hole: S.hole, n: 0, fromTee: false }; S.hs.n++; S.hs.fromTee = !!S.tee && S.hs.n === 1 && (card.holes[S.hole] || {}).s === 1; }   // practice shots don't count
@@ -5455,7 +5455,8 @@ function redoShot(practice) {
   const b = S.redo; if (!b || S.replayBack) { toast('No shot to redo'); return; }
   if (!practice) S.redo = null; S.flight = null; FXL.length = 0;
   if (S.divots && S.divots.length > b.divN) S.divots.length = b.divN;
-  if (!practice) { if (b.card === 'null') delete card.holes[b.hole]; else card.holes[b.hole] = JSON.parse(b.card); saveCard(); }
+  if (!practice) { if (b.card === 'null') delete card.holes[b.hole]; else card.holes[b.hole] = JSON.parse(b.card); saveCard(); S.hs = b.hs ? { ...b.hs } : null; }   /* (Rhodes, Dec 29: a redo doesn't count as a stroke: the hole's own stroke count goes back too) */
+  { const m = document.getElementById('mullBar'); if (m) m.remove(); }
   Object.assign(S, { ball: b.ball, tee: b.tee, plug: b.plug, hole: b.hole, target: b.target, ctrl: { ...b.ctrl }, clubIdx: b.clubIdx, clubManual: b.clubManual, want: b.want, aimSet: b.aimSet, pinIn: b.pinIn, userZ: b.userZ });
   if (!practice) hideReview(); $('#done').classList.remove('show'); saveSpot && saveSpot();
   S.mode = 'address'; S.pose = 0; S.swing = null; S.metro0 = null;
@@ -5693,6 +5694,10 @@ function finishFlight() {
     if (drop) { toast(r.lost === 'water' ? 'In the water — one penalty stroke. Dropped where it crossed in.' : 'Out of bounds — one penalty stroke. Dropped where it went out.'); S.ball = drop; }
     else { toast(r.lost === 'water' ? 'Splash — one penalty stroke. New ball where you hit from.' : 'Out of bounds — stroke and distance: one penalty stroke, play again from where you hit.'); S.ball = { ...S.prev }; }
     S.plug = 0; if (!f.penDone) cardStroke(1, true);
+    // (Rhodes, Dec 29) a tee shot out of bounds: "Mulligan?" - tap it to hit that tee shot again, with no stroke and no penalty
+    if (r.lost !== 'water' && S.redo && S.redo.tee && !S.practice && !f.replay) setTimeout(() => { if (document.getElementById('mullBar')) return; const m = document.createElement('button'); m.id = 'mullBar'; m.textContent = 'Mulligan?';
+      m.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st) + 150px);z-index:130;padding:12px 26px;border-radius:999px;border:1.5px solid #d9b45a;background:rgba(16,30,21,.96);color:#ffe9a8;font:italic 700 20px Fraunces,Georgia,serif;box-shadow:0 6px 20px rgba(0,0,0,.5)';
+      m.onclick = e => { e.stopPropagation(); m.remove(); redoShot(); toast('Mulligan: hit that tee shot again'); }; document.body.appendChild(m); setTimeout(() => m.remove(), 12000); }, 900);
   } else {
     S.ball = { x: r.rest.x, y: r.rest.y }; S.plug = 0;
     // a ball that comes down steep and fast into a bunker buries itself (a fried egg) and stays where it landed. How
@@ -6378,6 +6383,14 @@ function drawBuilding(b) {
   faces.sort((p, r) => r.d - p.d).forEach(f => f.f());
   if (cam.z > 3) { ctx.strokeStyle = 'rgba(20,16,12,.35)'; ctx.lineWidth = 0.8; ctx.beginPath(); P.forEach(([x, y], i) => { const p = up(x, y, top); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.stroke(); }
 }
+// stadium nights: a flat tree picture is darkened to how much of the stadium lights reach it (dark away from them)
+function lampAt(x, y) { const M = LAMPMAP; if (!M) return 0; const i = Math.round((x - M.x0) / (M.w / (M.nx - 1))), j = Math.round((y - M.y0) / (M.h / (M.ny - 1)));
+  if (i < 0 || j < 0 || i >= M.nx || j >= M.ny) return 0; const v = M.D[(j * M.nx + i) * 4] / 255; return v * v; }
+const NSPR = new Map();
+function nightSpr(spr, L) { const b = Math.min(7, Math.round(Math.min(1, 0.05 + L * 1.9) * 7)); let m = NSPR.get(spr); if (!m) { m = []; NSPR.set(spr, m); }
+  if (!m[b]) { const c = document.createElement('canvas'); c.width = spr.width; c.height = spr.height; const g2 = c.getContext('2d'); g2.drawImage(spr, 0, 0);
+    g2.globalCompositeOperation = 'source-atop'; g2.fillStyle = `rgba(4,6,10,${(1 - b / 7).toFixed(3)})`; g2.fillRect(0, 0, c.width, c.height); m[b] = c; }
+  return m[b]; }
 function drawTree(t) {
   const [a, b] = t._ix || (t._ix = treeIdx(t)), d = artS() * DPR2;
   // the finest level whose pixels still show at least a screen pixel big; fall back to a coarser one until it's made
@@ -6391,7 +6404,7 @@ function drawTree(t) {
   const bp = S._bp, ballBehind = bp && ((bp.x - t.x) * RS + (bp.y - t.y) * RC) > 0.2 && (() => { const s = artS() * f, half = spr.width * s / 2 + 4, [tx, ty] = w2s(t.x, t.y, 0), [bx, by] = w2s(bp.x, bp.y, bp.z || 0), top = ty - spr.height * s;
     return Math.abs(bx - tx) < half && by < ty + 2 && by > top - 4; })();
   if (behind) ctx.globalAlpha = 0.4;                               // see-through while he's behind it
-  blit(spr, t.x, t.y, Math.floor(spr.width / 2), 0, f); ctx.globalAlpha = 1;
+  blit(STAD ? nightSpr(spr, lampAt(t.x, t.y)) : spr, t.x, t.y, Math.floor(spr.width / 2), 0, f); ctx.globalAlpha = 1;
 }
 // the cup (10.8 cm across, 2-3 balls) and a 7-foot pin about a ball wide with a small flag
 // the cup: 4.25 in (10.8 cm) across = about 9 pixels, squashed to 4 rows by the tilted view; the far wall shows lighter
@@ -6402,8 +6415,8 @@ const CUP = (() => { const rows = [[1, 7], [0, 9], [0, 9], [1, 7]], P = pixCanva
 const FLAGC0 = RV || TSG ? ['#f4c91f', '#d6ab12', '#b38a0b', '#f2efe6'] : PB ? ['#b30c26', '#950a20', '#78081a', '#f4f4f0'] : null;   // (Rhodes, Dec 29: Pebble's flags red again, on a pin white above and black below)
 // The pins and flags take the light of the hour like everything else: the side toward the sun in its color (red-gold at
 // dawn, warm in the evening), the side away and anything in a hill's or a tree's shadow in the cool sky light
-const PIN_SUN = NIGHT ? [0.55, 0.62, 0.85] : CLOUDY ? [0.92, 0.92, 0.94] : DAWN ? [1.2, 0.82, 0.6] : ENV.tod === 'evening' ? [1.08, 0.95, 0.82] : ENV.tod === 'afternoon' ? [1.03, 1.0, 0.95] : [1.02, 1.0, 0.97],
-  PIN_SKY = NIGHT ? [0.3, 0.35, 0.55] : CLOUDY ? [0.78, 0.8, 0.84] : DAWN ? [0.52, 0.6, 0.9] : ENV.tod === 'evening' ? [0.62, 0.63, 0.78] : [0.68, 0.72, 0.84];
+const PIN_SUN = STAD ? [0.85, 0.9, 0.95] : NIGHT ? [0.55, 0.62, 0.85] : CLOUDY ? [0.92, 0.92, 0.94] : DAWN ? [1.2, 0.82, 0.6] : ENV.tod === 'evening' ? [1.08, 0.95, 0.82] : ENV.tod === 'afternoon' ? [1.03, 1.0, 0.95] : [1.02, 1.0, 0.97],
+  PIN_SKY = STAD ? [0.22, 0.24, 0.3] : NIGHT ? [0.3, 0.35, 0.55] : CLOUDY ? [0.78, 0.8, 0.84] : DAWN ? [0.52, 0.6, 0.9] : ENV.tod === 'evening' ? [0.62, 0.63, 0.78] : [0.68, 0.72, 0.84];
 function pinSunAt(h) { if (h._sun != null) return h._sun; const c = h.cup; let s = 1;
   try { const HILLSH = globalThis.HILLSH; if (HILLSH) { const i = Math.round((c.x - HG.x0) / HG.s), j = Math.round((c.y - HG.y0) / HG.s); if (i >= 0 && j >= 0 && i < HG.nx && j < HG.ny) s = HILLSH[j * HG.nx + i] / 255; } } catch (e) {}
   // a tree between the pin and the low sun: its crown's shadow on the flag, about 1.5 m up
@@ -6498,7 +6511,7 @@ function sock() { const el = document.createElement('div'); el.textContent = 'Wh
   setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'scale(1.15) rotate(-6deg)'; setTimeout(() => el.remove(), 400); }, 2400); }
 // (Rhodes, Dec 29: "bridges like this need better lighting") the bridges take the time of day's light like the
 // ground around them, instead of staying daytime grey in the evening shade
-const BR_TINT = NIGHT ? [0.3, 0.34, 0.5] : CLOUDY ? [0.78, 0.79, 0.82] : DAWN ? [0.66, 0.55, 0.52] : ENV.tod === 'evening' ? [0.62, 0.56, 0.56] : ENV.tod === 'afternoon' ? [0.9, 0.88, 0.84] : ENV.tod === 'midday' ? [1, 1, 0.98] : [0.92, 0.9, 0.86];
+const BR_TINT = STAD ? [0.5, 0.52, 0.55] : NIGHT ? [0.3, 0.34, 0.5] : CLOUDY ? [0.78, 0.79, 0.82] : DAWN ? [0.66, 0.55, 0.52] : ENV.tod === 'evening' ? [0.62, 0.56, 0.56] : ENV.tod === 'afternoon' ? [0.9, 0.88, 0.84] : ENV.tod === 'midday' ? [1, 1, 0.98] : [0.92, 0.9, 0.86];
 const brLit = (hex, k = 1) => { const c = FLAGRGB(hex); return 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * BR_TINT[i] * k))).join(',') + ')'; };
 function drawBridges() {
   for (const b of BRIDGES) {
@@ -8793,7 +8806,7 @@ function reloadFor(what) { let sp = null; try { if (S.station == null && (S.mode
 // A new time or sky reloads the course (its light and shadows are set up when it loads); the wind changes right away.
 function pickConditions(cb) { let el = document.getElementById('envPick'); if (!el) { el = document.createElement('div'); el.id = 'envPick'; el.className = 'envPick'; document.body.appendChild(el); }
   const E = { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind };
-  const TODS = TB ? [['night', 'Night']] : [['dawn', 'Dawn'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ...(window.__NIGHT_OK ? [['night', 'Night']] : [])];   /* (night on every course: still being finished, not offered yet) */
+  const TODS = TB ? [['night', 'Night']] : [['dawn', 'Dawn'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']];
   const draw = () => { el.innerHTML = `<div class="tpIn"><div class="tpT">${COURSE_NAME}</div><div class="tpS">${COOP.code && !COOP.host ? "Playing together: the host sets the time of day, sky and wind for everyone. Your tees are your own." : "Conditions for the round"}</div>
     <div class="evL">Time of day</div><div class="evSeg${TODS.length > 4 ? ' tod' : ''}">${TODS.map(([k, n]) => `<button data-tod="${k}" class="${E.tod === k ? 'cur' : ''}">${n}</button>`).join('')}</div>
     <div class="evL">Sky</div><div class="evSeg">${[['clear', 'Clear'], ['cloudy', 'Cloudy']].map(([k, n]) => `<button data-sky="${k}" class="${E.sky === k ? 'cur' : ''}"${TB ? ' disabled' : ''}>${n}</button>`).join('')}</div>
@@ -10143,14 +10156,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 09:06 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 09:34 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 09:06 PM';
+{ const mine = 'Dec 29 09:34 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return;       const go = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, '')));
