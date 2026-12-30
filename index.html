@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Striped!"><meta name="theme-color" content="#0b1710"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><script>window.GOLF_FIREBASE = {"apiKey": "AIzaSyBhEVHGq0nZe0pzdRqnbenHbqui8IO01sQ", "authDomain": "golf-bd45e.firebaseapp.com", "projectId": "golf-bd45e", "storageBucket": "golf-bd45e.firebasestorage.app", "messagingSenderId": "888147221707", "appId": "1:888147221707:web:b696c788ab488ab6c3cf4e"};</script><script src="shim.js"></script><script>window.V3D=true</script>
+<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Striped!"><meta name="theme-color" content="#0b1710"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><script>window.GOLF_FIREBASE = {"apiKey": "AIzaSyBhEVHGq0nZe0pzdRqnbenHbqui8IO01sQ", "authDomain": "golf-bd45e.firebaseapp.com", "projectId": "golf-bd45e", "storageBucket": "golf-bd45e.firebasestorage.app", "messagingSenderId": "888147221707", "appId": "1:888147221707:web:b696c788ab488ab6c3cf4e"};</script><script src="shim.js"></script><script>window.V3D=true</script><script>
+// (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
+// This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
+// time and, if it's newer and you haven't hit a shot yet, loads the newest
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 07:42 PM';
+  const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
+    if (!m || m[1] === mine || window.__golfPlayed) return; try { if (sessionStorage.getItem('golf.updTry') === m[1]) return; sessionStorage.setItem('golf.updTry', m[1]); } catch (e) {}
+    location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); }).catch(() => {});
+  setTimeout(chk, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(chk, 800); }); })();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4816,7 +4825,7 @@ function defaultTarget() {
 function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'tee') return; const c = CLUBS[S.clubIdx];
   if (!c || c.kind === 'putter') { S.clubManual = false; updateLock(); S.clubIdx = -1; autoClub(); if (!CLUBS[S.clubIdx] || CLUBS[S.clubIdx].kind === 'putter') { const k = CLUBS.findIndex(q => q.kind === 'wood'); setClub(k < 0 ? 0 : k); } return; }
   if (!S.teeManual && c.kind === 'wood' && !S.tee) { S.tee = c.id === 'D' ? 'long' : 'short'; updateClubUI(); requestProj(false); try { drawSwing(); } catch (e) {} } } catch (e) {} }
-function address() { try { address0(); } catch (e) { try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
+function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
     try { S.mode = 'address'; S.swing = null; $('#dock').classList.remove('hide'); if (!S.target || !isFinite(S.target.x)) defaultTarget(); if (!CLUBS[S.clubIdx]) S.clubIdx = 0; } catch (x) {}
@@ -10086,14 +10095,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 06:06 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 07:42 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 06:06 PM';
+{ const mine = 'Dec 29 07:42 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return;       const go = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, '')));
