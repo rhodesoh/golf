@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 08:00 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 08:56 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     if (!m || m[1] === mine || window.__golfPlayed) return; try { if (sessionStorage.getItem('golf.updTry') === m[1]) return; sessionStorage.setItem('golf.updTry', m[1]); } catch (e) {}
     location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); }).catch(() => {});
@@ -106,8 +106,11 @@ html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{posit
     const port = ih >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
     const cand = [P.vh, P.lvh, P.dvh, P.oh, P.vv, S].filter(v => v > ih + 8 && v < ih + 220);
     const duo = sa && screen.width * 1.15 < innerWidth && innerWidth < 900;
-    if (duo) extra = Math.max(0, Math.round(innerWidth * 1.4217) - ih) + (set ? extra : 0);   /* (Rhodes, Dec 29: came back to the app and the swing window sat at the top: coming back, the phone briefly reports a short window and everything was laid out to it. On the iPhone Duo the page is now always the real screen's height, whatever the window says for a moment) */   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
+    /* (Rhodes, Dec 29: the scorecard's buttons hidden under the green strip.) On the iPhone Duo the phone only shows the top 1.3 times the width of the screen, whatever height it reports (869 of 951): stretching the game past that only hid things under the strip. Now everything is laid out to fit what you can actually see */
+    if (duo) extra = Math.round(innerWidth * 869 / 669) - ih + (set ? extra : 0);   /* (Rhodes, Dec 29: came back to the app and the swing window sat at the top: coming back, the phone briefly reports a short window and everything was laid out to it. On the iPhone Duo the page is now always the real screen's height, whatever the window says for a moment) */   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
     const H = ih + extra;   /* (no automatic stretch: on the iPhone Duo the strip can't be drawn into, and stretching only hid the bottom buttons) */
+    /* (Rhodes, Dec 29: "the swipe window keeps moving": the phone gives the bottom's safe space as 34 one time and 0 the next, and everything at the bottom moved with it. On the iPhone Duo it's always the same now) */
+    if (duo) { r.style.setProperty('--sb', '6px'); r.style.setProperty('--st', '44px'); } else { r.style.removeProperty('--sb'); r.style.removeProperty('--st'); }
     window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih, ch: r.clientHeight, H, extra, ...P };
     if (Math.abs(H - ih) > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => H }); } catch (e) {} }
     else { r.classList.remove('pwaGap'); try { if (ihD) Object.defineProperty(window, 'innerHeight', ihD); } catch (e) {} } };
@@ -6476,6 +6479,10 @@ function drawSign(g) {
 const STAKE = (() => { const h = Math.round(1 * HZ * ART), P = pixCanvas(3, h), w = [244, 244, 244], d = [170, 170, 170]; for (let y = 0; y < h; y++) { P.put(0, y, w); P.put(1, y, w); P.put(2, y, d); } return P.done(); })();   // a 1 m stake about 4 cm thick
 function drawStake(k) { blit(STAKE, k.x, k.y, 0); }
 // a bridge: its shadow on the water, the deck's edge, a grey concrete deck with joints, and pale railings with posts every 2 m (as in the aerial pictures)
+// (Rhodes, Dec 29: "bridges like this need better lighting") the bridges take the time of day's light like the
+// ground around them, instead of staying daytime grey in the evening shade
+const BR_TINT = NIGHT ? [0.3, 0.34, 0.5] : CLOUDY ? [0.78, 0.79, 0.82] : DAWN ? [0.66, 0.55, 0.52] : ENV.tod === 'evening' ? [0.62, 0.56, 0.56] : ENV.tod === 'afternoon' ? [0.9, 0.88, 0.84] : ENV.tod === 'midday' ? [1, 1, 0.98] : [0.92, 0.9, 0.86];
+const brLit = (hex, k = 1) => { const c = FLAGRGB(hex); return 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * BR_TINT[i] * k))).join(',') + ')'; };
 function drawBridges() {
   for (const b of BRIDGES) {
     const [sx, sy] = w2s(b.x, b.y), R = (b.l + b.w) * cam.z; if (sx < -R || sx > W + R || sy < -R || sy > H + R) continue;
@@ -6489,15 +6496,15 @@ function drawBridges() {
       quad([Q(-hl * 0.7, -hw), Q(hl * 0.7, -hw), Q(hl * 0.7, hw), Q(-hl * 0.7, hw)], 'rgba(8,20,18,.22)'); }
     // the deck's thickness, seen along its near edges
     const th = b.cart ? 0.35 : 0.8;
-    for (const sv of [-1, 1]) quad([P(-hl, sv * hw), P(hl, sv * hw), P(hl, sv * hw, -th), P(-hl, sv * hw, -th)], b.cart ? '#6e6b65' : '#77736b');
-    for (const su of [-1, 1]) quad([P(su * hl, -hw), P(su * hl, hw), P(su * hl, hw, -th), P(su * hl, -hw, -th)], b.cart ? '#6e6b65' : '#77736b');
-    quad([P(-hl, -hw), P(hl, -hw), P(hl, hw), P(-hl, hw)], b.cart ? '#a7a39b' : '#a9a49a');
+    for (const sv of [-1, 1]) quad([P(-hl, sv * hw), P(hl, sv * hw), P(hl, sv * hw, -th), P(-hl, sv * hw, -th)], brLit(b.cart ? '#6e6b65' : '#77736b', 0.85));
+    for (const su of [-1, 1]) quad([P(su * hl, -hw), P(su * hl, hw), P(su * hl, hw, -th), P(su * hl, -hw, -th)], brLit(b.cart ? '#6e6b65' : '#77736b', 0.85));
+    quad([P(-hl, -hw), P(hl, -hw), P(hl, hw), P(-hl, hw)], brLit(b.cart ? '#a7a39b' : '#a9a49a'));
     // planks across (wood) or expansion joints (concrete)
     ctx.strokeStyle = 'rgba(80,76,70,.35)'; ctx.lineWidth = Math.max(0.5, 0.05 * cam.z); ctx.beginPath();
     const step = b.cart ? 2 : 4, k0 = Math.ceil(-hl / step); if (step * cam.z > 1.6) for (let k = k0; k * step < hl; k++) { const a1 = P(k * step, -hw), a2 = P(k * step, hw); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); }
     ctx.stroke();
     // railings: posts every 2 m and a top rail, about a meter high
-    const rh = (b.cart ? 0.42 : 0.5) * Math.min(1, 2.4 / Math.max(1, HZ / ISO)); ctx.strokeStyle = b.cart ? '#dcd8cf' : '#d6d1c6'; ctx.lineWidth = Math.max(1, 0.1 * cam.z);   // (heights are drawn stretched, so the rails are kept low to read about a meter)
+    const rh = (b.cart ? 0.42 : 0.5) * Math.min(1, 2.4 / Math.max(1, HZ / ISO)); ctx.strokeStyle = brLit(b.cart ? '#dcd8cf' : '#d6d1c6'); ctx.lineWidth = Math.max(1, 0.1 * cam.z);   // (heights are drawn stretched, so the rails are kept low to read about a meter)
     for (const sv of [-1, 1]) { const v = sv * (hw - 0.1); ctx.beginPath();
       for (let u = -hl; u <= hl + 0.01; u += 2) { const p0 = P(u, v), p1 = P(u, v, rh); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); }
       const t0 = P(-hl, v, rh), t1 = P(hl, v, rh); ctx.moveTo(t0[0], t0[1]); ctx.lineTo(t1[0], t1[1]); ctx.stroke(); }
@@ -8769,7 +8776,7 @@ function reloadFor(what) { let sp = null; try { if (S.station == null && (S.mode
 function pickConditions(cb) { let el = document.getElementById('envPick'); if (!el) { el = document.createElement('div'); el.id = 'envPick'; el.className = 'envPick'; document.body.appendChild(el); }
   const E = { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind };
   const TODS = TB ? [['night', 'Night']] : [['dawn', 'Dawn'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ...(window.__NIGHT_OK ? [['night', 'Night']] : [])];   /* (night on every course: still being finished, not offered yet) */
-  const draw = () => { el.innerHTML = `<div class="tpIn"><div class="tpT">${COURSE_NAME}</div><div class="tpS">Conditions for the round</div>
+  const draw = () => { el.innerHTML = `<div class="tpIn"><div class="tpT">${COURSE_NAME}</div><div class="tpS">${COOP.code && !COOP.host ? "Playing together: the host sets the time of day, sky and wind for everyone. Your tees are your own." : "Conditions for the round"}</div>
     <div class="evL">Time of day</div><div class="evSeg${TODS.length > 4 ? ' tod' : ''}">${TODS.map(([k, n]) => `<button data-tod="${k}" class="${E.tod === k ? 'cur' : ''}">${n}</button>`).join('')}</div>
     <div class="evL">Sky</div><div class="evSeg">${[['clear', 'Clear'], ['cloudy', 'Cloudy']].map(([k, n]) => `<button data-sky="${k}" class="${E.sky === k ? 'cur' : ''}"${TB ? ' disabled' : ''}>${n}</button>`).join('')}</div>
     <div class="evL">Wind strength <b>${E.wind === 0 ? 'Calm' : Math.round(E.wind * 100) + '%'}</b></div><input class="evW" type="range" min="0" max="100" step="10" value="${Math.round(E.wind * 100)}">
@@ -9115,9 +9122,17 @@ function coopTake(id, v) { if (!v || !v.course) return; { const p0 = COOP.others
   o.seenShot = v.shot ? v.shot.id : prev && prev.seenShot; COOP.others.set(id, o); }
 // On each course, everyone plays the same pins and the same wind: the ones of whichever player there has the lowest
 // id (every phone picks the same one), so you all agree on the holes, the wind and who's furthest out
+// (Rhodes, Dec 29: "the host should choose the wind and time of day; the others can pick their tees") whoever started
+// the game decides the wind, the pins, the time of day and the sky for everyone on the course; without a host there,
+// the lowest id decides as before
 function coopSyncCourse() { if (!COOP.code) return; const me = COOP.uid || COOP.peer || 'zz'; let lead = null;
-  for (const o of COOP.others.values()) if (o.course === CUR_ID() && !o.range && String(o.id) < String(lead ? lead.id : me)) lead = o;
+  if (COOP.host) return;
+  for (const o of COOP.others.values()) if (o.course === CUR_ID() && o.host) { lead = o; break; }
+  if (!lead) for (const o of COOP.others.values()) if (o.course === CUR_ID() && !o.range && String(o.id) < String(lead ? lead.id : me)) lead = o;
   if (!lead) return;
+  if (lead.host && lead.env && lead.env.tod && (lead.env.tod !== ENV.tod || lead.env.sky !== ENV.sky) && !TB) { const k = lead.env.tod + '/' + lead.env.sky; let done = ''; try { done = sessionStorage.getItem('golf.coopEnv') || ''; } catch (e) {}
+    if (done !== k) { try { sessionStorage.setItem('golf.coopEnv', k); const e0 = JSON.parse(localStorage.getItem('golf.env.' + COURSE_ID) || '{}') || {}; __lsSet0('golf.env.' + COURSE_ID, JSON.stringify({ ...e0, tod: lead.env.tod, sky: lead.env.sky })); } catch (e) {}
+      toast(`${lead.name || 'The host'} set the time and sky: matching them…`); setTimeout(() => reloadFor('conditions'), 1200); return; } }
   if (lead.pin && lead.pin !== PIN) { applyPin(lead.pin); PPLANE = null; requestProj(false); toast(`Pins set to match ${lead.name || 'the others'} (pin ${lead.pin})`); }
   if (lead.wind && lead.wind.seed != null) { let cur = null; try { cur = JSON.parse(localStorage.getItem(WIND_KEY) || 'null'); } catch (e) {}
     if (!cur || cur.seed !== lead.wind.seed || Math.abs((cur.mph || 0) - lead.wind.mph) > 0.01 || Math.abs((cur.a || 0) - lead.wind.a) > 0.001) { try { __lsSet0(WIND_KEY, JSON.stringify(lead.wind)); } catch (e) {} newWind(false); requestProj(false); } } }
@@ -9148,7 +9163,7 @@ async function coopStart(code, isNew) {
       try { R.onConnection(c => { COOP.rState = c ? 'connected' : 'reconnecting'; coopRefresh(); }, e => { COOP.rState = 'lost (' + (e && e.code) + ')'; coopRefresh(); }); } catch (e) {}
       R.onPeers(ch => { const here = new Set(); COOP.rPeers = ch.peers.filter(p => !p.isMe && p.kind === 'viewer').length;
         if (first && !isNew && COOP.rPeers >= 6) { toast('That lobby is full: six players at most'); coopLeave(); coopPanel(); return; }
-        for (const p of ch.peers) { if (p.isMe || p.kind !== 'viewer') continue; const id = p.by || p.peer, v = p.presence || {}; if (!v.course) continue; here.add(id); coopTake(id, v);
+        for (const p of ch.peers) { if (p.isMe || p.kind !== 'viewer') continue; const id = p.by || p.peer, v = p.presence || {}; if (!v.course) continue; here.add(id); { const p0 = COOP.others.get(id); if (p0 && (p0.t || 0) > (v.t || 0)) continue; } coopTake(id, v);
         }
         for (const k of [...COOP.others.keys()]) if (!here.has(k) && COOP.others.get(k).live) COOP.others.delete(k);
         for (const k of here) { const o = COOP.others.get(k); if (o) o.live = true; }
@@ -9157,7 +9172,7 @@ async function coopStart(code, isNew) {
   // the database: other players' rows too (for anyone not in the live room)
   if (hasDb) { if (COOP.unsub) try { COOP.unsub(); } catch (e) {}
     COOP.unsub = COOP.db.collection('coop/' + code + '/players').onSnapshot(q => {
-      for (const d of q.docs) { if (d.id === COOP.uid) continue; const v = d.data(); if (!v || Date.now() - (v.t || 0) > 6 * 3600e3) continue; const o = COOP.others.get(d.id); if (o && o.live) continue; coopTake(d.id, v); }
+      for (const d of q.docs) { if (d.id === COOP.uid) continue; const v = d.data(); if (!v || Date.now() - (v.t || 0) > 6 * 3600e3) continue; const o = COOP.others.get(d.id); if (o && o.live && (o.t || 0) >= (v.t || 0)) continue; coopTake(d.id, v); }   /* (the newer of the two wins: Rhodes, Dec 29, a friend's phone showed him still on the tee after he'd hit) */
       coopRefresh(); }, () => {}); }
   coopPush(true); toast('Playing together · game ' + code); return true; }
 function coopGo(code, course, cc) { try { localStorage.setItem('golf.coop', code); localStorage.setItem('golf.coopCC', String(cc || 0)); localStorage.setItem('golf.coopLastCrs', course); localStorage.setItem('golf.course', course === 'magnolia' || course === 'palm' ? 'disney' : course); if (course === 'magnolia' || course === 'palm') localStorage.setItem('golf.disneySub', course); sessionStorage.setItem('golf.skipMenu', '1'); } catch (e) {} location.reload(); }
@@ -9169,7 +9184,7 @@ function coopMe() { return { name: String(PLAYER).slice(0, 24), course: CUR_ID()
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
-    tees: PG_TEES && PG_TEES[PG_TEE] ? PG_TEES[PG_TEE].name : '', pin: PIN, wind: (() => { try { const w = JSON.parse(localStorage.getItem(WIND_KEY) || 'null'); return w && w.seed != null ? w : null; } catch (e) { return null; } })(), hd: !!(card.holes[S.hole] && card.holes[S.hole].done), proj: coopProj() }; }
+    tees: PG_TEES && PG_TEES[PG_TEE] ? PG_TEES[PG_TEE].name : '', pin: PIN, wind: (() => { try { const w = JSON.parse(localStorage.getItem(WIND_KEY) || 'null'); return w && w.seed != null ? w : null; } catch (e) { return null; } })(), hd: !!(card.holes[S.hole] && card.holes[S.hole].done), proj: coopProj(), env: { tod: ENV.tod, sky: ENV.sky } }; }
 // your planned flight, thinned out, so whoever's waiting can watch where you're about to hit it
 function coopProj() { if (S.mode !== 'address' || !S.proj || !S.proj.path) return null; const sh = projShape(S.proj); if (!sh || !sh.air || sh.air.length < 5) return null;
   // (the planned flight is one exact curve - start, end, a sideways bend and a peak height - so those few numbers are
@@ -10110,19 +10125,20 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 08:00 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 08:56 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 08:00 PM';
+{ const mine = 'Dec 29 08:56 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return;       const go = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, '')));
       // (Rhodes, Dec 29: "it never asked for the update") just opened, nothing played yet: it simply updates
-      if (!playedSinceLoad && performance.now() < 30000) { try { markResume(); sessionStorage.setItem('golf.skipMenu', $('#menu').classList.contains('show') ? '' : '1'); } catch (e) {} go(); return; }
+      let tried = ''; try { tried = sessionStorage.getItem('golf.updTry2') || ''; } catch (e) {}   /* (once per new build: Rhodes, Dec 29, it kept reloading as it opened) */
+      if (tried !== m[1] && !playedSinceLoad && performance.now() < 30000) { try { sessionStorage.setItem('golf.updTry2', m[1]); markResume(); sessionStorage.setItem('golf.skipMenu', $('#menu').classList.contains('show') ? '' : '1'); } catch (e) {} go(); return; }
       if (document.getElementById('updBar')) return; const bar = document.createElement('button'); bar.id = 'updBar'; bar.textContent = 'New version ready · tap to update';
       bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);z-index:300;padding:10px 18px;border-radius:999px;border:1.5px solid #d9b45a;background:rgba(16,30,21,.95);color:#efe7d4;font:italic 600 15px Fraunces,Georgia,serif;box-shadow:0 6px 20px rgba(0,0,0,.5)';
       bar.onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); document.body.appendChild(bar); }   /* (stays until tapped: it used to vanish after 20 s and not come back) */ catch (e) {} };
