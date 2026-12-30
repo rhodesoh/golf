@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 07:42 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 08:00 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     if (!m || m[1] === mine || window.__golfPlayed) return; try { if (sessionStorage.getItem('golf.updTry') === m[1]) return; sessionStorage.setItem('golf.updTry', m[1]); } catch (e) {}
     location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); }).catch(() => {});
@@ -105,13 +105,14 @@ html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{posit
     const ih = REAL_IH(), P = { vh: probe('height:100vh'), lvh: probe('height:100lvh'), dvh: probe('height:100dvh'), sb: probe('height:env(safe-area-inset-bottom,0px)'), st: probe('height:env(safe-area-inset-top,0px)'), oh: outerHeight || 0, vv: window.visualViewport ? Math.round(visualViewport.height) : 0 };
     const port = ih >= innerWidth, S = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
     const cand = [P.vh, P.lvh, P.dvh, P.oh, P.vv, S].filter(v => v > ih + 8 && v < ih + 220);
-    if (sa && !set && screen.width * 1.15 < innerWidth && ih >= innerWidth) extra = Math.round(innerWidth * 1.4217) - ih;   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
+    const duo = sa && screen.width * 1.15 < innerWidth && innerWidth < 900;
+    if (duo) extra = Math.max(0, Math.round(innerWidth * 1.4217) - ih) + (set ? extra : 0);   /* (Rhodes, Dec 29: came back to the app and the swing window sat at the top: coming back, the phone briefly reports a short window and everything was laid out to it. On the iPhone Duo the page is now always the real screen's height, whatever the window says for a moment) */   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
     const H = ih + extra;   /* (no automatic stretch: on the iPhone Duo the strip can't be drawn into, and stretching only hid the bottom buttons) */
     window.GOLF_VP = { sw: screen.width, sh: screen.height, iw: innerWidth, ih, ch: r.clientHeight, H, extra, ...P };
     if (Math.abs(H - ih) > 2) { r.classList.add('pwaGap'); r.style.setProperty('--appH', H + 'px'); try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => H }); } catch (e) {} }
     else { r.classList.remove('pwaGap'); try { if (ihD) Object.defineProperty(window, 'innerHeight', ihD); } catch (e) {} } };
   window.GOLF_FIT = d => { let e = window.GOLF_VP ? window.GOLF_VP.extra : 0; e = Math.max(-240, Math.min(240, e + d)); if (d === 0) { e = 0; try { localStorage.removeItem('golf.fitExtra'); } catch (x) {} } else try { localStorage.setItem('golf.fitExtra', String(e)); } catch (x) {} fix(); dispatchEvent(new Event('resize')); return e; };
-  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; try { if (ihD) Object.defineProperty(window, 'innerHeight', ihD); } catch (e) {} fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); })();</script>
+  fix(); addEventListener('resize', () => { if (!fix.busy) { fix.busy = true; try { if (ihD) Object.defineProperty(window, 'innerHeight', ihD); } catch (e) {} fix(); fix.busy = false; } }); addEventListener('orientationchange', () => setTimeout(fix, 350)); addEventListener('pageshow', fix); document.addEventListener('DOMContentLoaded', fix); document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const ms of [250, 900, 2000]) setTimeout(() => { fix(); dispatchEvent(new Event('resize')); }, ms); }); })();</script>
 <style>/* (Rhodes, Dec 29) as a home-screen app: the bottom buttons sit low, close to the bottom edge, and whatever strip the phone keeps below the game is the panels' dark green (the phone doesn't let a page draw there) */
 
 html.pwa,html.pwa body{background:#0b1710}
@@ -2222,23 +2223,26 @@ var BREAK_READ = (() => { try { return localStorage.getItem('golf.breakRead') ||
 // blows (100% = the course's real wind). Light and shadows are worked out when the course loads, so a new time or sky
 // reloads the course; the wind changes at once. Turtle Bay is a night course and keeps its night.
 const ENV = (() => { let e = {}; try { e = JSON.parse(localStorage.getItem('golf.env.' + COURSE_ID) || '{}') || {}; } catch (x) {}
-  return { tod: TB ? 'night' : (['dawn', 'morning', 'midday', 'afternoon', 'evening'].includes(e.tod) ? e.tod : 'morning'), sky: e.sky === 'cloudy' ? 'cloudy' : 'clear', wind: Math.max(0, Math.min(1, e.wind == null ? 1 : +e.wind)) }; })();
+  return { tod: TB ? 'night' : (['dawn', 'morning', 'midday', 'afternoon', 'evening', 'night'].includes(e.tod) ? e.tod : 'morning'), sky: e.sky === 'cloudy' ? 'cloudy' : 'clear', wind: Math.max(0, Math.min(1, e.wind == null ? 1 : +e.wind)) }; })();
 // (Rhodes, Dec 28) Dawn: the sun only just over the horizon where the course's morning sun rises, so every shadow and
 // every beam of nearly red-gold light runs very long; the shade a deep blue
+// (Rhodes, Dec 29) Night on every course: moonlight, and stadium lights on tall poles along every hole, aimed down
+// at the grass (lighting the course, never shining at the camera). Turtle Bay is always night
+const NIGHT = TB || (ENV.tod === 'night' && !!window.__NIGHT_OK);
 const DAWN = ENV.tod === 'dawn' && !TB;
 const ENV_SUN = DAWN ? { h: null, z: 0.075 } : ENV.tod === 'midday' ? { h: [0.12, -0.99], z: 1.45 } : ENV.tod === 'afternoon' ? { h: [-0.86, -0.5], z: 0.6 } : ENV.tod === 'evening' ? { h: [-0.97, 0.24], z: 0.16 } : null;
-const CLOUDY = ENV.sky === 'cloudy' && !TB;
+const CLOUDY = ENV.sky === 'cloudy' && !NIGHT;
 // (GLSL color multipliers: the sunlight, the shade, and the trees' light; and the sky)
 const ENVC = {
-  sun: CLOUDY ? 'vec3(0.86, 0.87, 0.9)' : DAWN ? 'vec3(1.2, 0.8, 0.56)' : ENV.tod === 'midday' ? 'vec3(1.16, 1.1, 0.98)' : ENV.tod === 'afternoon' ? 'vec3(1.03, 1.0, 0.94)' : ENV.tod === 'evening' ? 'vec3(1.07, 0.95, 0.83)' : TB ? 'vec3(1.)' : 'vec3(1.05, 0.98, 0.91)',   /* (morning: the lower, earlier sun a little warmer) */
+  sun: CLOUDY ? 'vec3(0.86, 0.87, 0.9)' : DAWN ? 'vec3(1.2, 0.8, 0.56)' : ENV.tod === 'midday' ? 'vec3(1.16, 1.1, 0.98)' : ENV.tod === 'afternoon' ? 'vec3(1.03, 1.0, 0.94)' : ENV.tod === 'evening' ? 'vec3(1.07, 0.95, 0.83)' : NIGHT ? 'vec3(1.)' : 'vec3(1.05, 0.98, 0.91)',   /* (morning: the lower, earlier sun a little warmer) */
   amb: CLOUDY ? (ENV.tod === 'evening' ? 'vec3(1.3, 1.1, 1.0)' : 'vec3(1.4, 1.32, 1.12)') : DAWN ? 'vec3(0.5, 0.62, 1.05)' : ENV.tod === 'midday' ? 'vec3(0.88, 0.93, 1.04)' : ENV.tod === 'evening' ? 'vec3(0.84, 0.8, 0.9)' : 'vec3(1.)',
   lit: CLOUDY ? 'lit = mix(min(lit, 1.), 0.55, 0.85);' : '',
   grade: (CLOUDY ? '{ float lu = dot(col, vec3(0.3, 0.59, 0.11)); col = mix(vec3(lu), col, 0.8) * 0.98; }' : '') + (ENV.tod === 'evening' ? 'col *= vec3(1.01, 0.99, 0.97);' : DAWN && !CLOUDY ? 'col *= vec3(1.0, 0.95, 1.0);' : ''),
   tsun: CLOUDY ? 0.45 : ENV.tod === 'evening' ? 1.0 : 1, tsunC: DAWN && !CLOUDY ? [1.3, 0.72, 0.42] : ENV.tod === 'midday' && !CLOUDY ? [1.12, 1.07, 0.96] : ENV.tod === 'evening' ? [1.08, 0.92, 0.78] : [1, 1, 1], tsky: CLOUDY ? 1.25 : DAWN ? 0.8 : 1,
   shadows: CLOUDY ? 0.2 : 1 };
 // (Dec 28, Rhodes: Morning about 30 minutes earlier) the morning sun turned about 6 degrees back toward where it rose
-const MORN = !ENV_SUN && !TB, rotS = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
-const SUNH = ENV_SUN && ENV_SUN.h ? ENV_SUN.h : (v => MORN ? rotS(v, 6 * Math.PI / 180) : v)(TB ? [-0.5, 0.866] : AU ? [0.995, 0.105] : WC ? [0.93, -0.37] : PB ? [0.9, -0.43] : DS ? [0.62, -0.78] : [0.94, -0.34]);   // (every course in the early morning now, Wolf Creek too: sun low in the east)   // (Wolf Creek: late afternoon, the sun in the west-south-west lighting the red rock)   // (Augusta: a spring sunrise, a touch north of east)
+const MORN = !ENV_SUN && !NIGHT, rotS = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
+const SUNH = ENV_SUN && ENV_SUN.h ? ENV_SUN.h : (v => MORN ? rotS(v, 6 * Math.PI / 180) : v)(NIGHT ? [-0.5, 0.866] : AU ? [0.995, 0.105] : WC ? [0.93, -0.37] : PB ? [0.9, -0.43] : DS ? [0.62, -0.78] : [0.94, -0.34]);   // (every course in the early morning now, Wolf Creek too: sun low in the east)   // (Wolf Creek: late afternoon, the sun in the west-south-west lighting the red rock)   // (Augusta: a spring sunrise, a touch north of east)
 // hill shading for the course picture: ground facing the light a touch brighter, facing away a touch darker
 HG.shade = new Float32Array(HG.nx * HG.ny);
 for (let j = 1; j < HG.ny - 1; j++) for (let i = 1; i < HG.nx - 1; i++) { const o = j * HG.nx + i, H = HG.h;
@@ -2254,7 +2258,7 @@ const LEX = LB || WC || DS ? 1 : 1.5,   /* (Disney: no extra relief; its pond an
 // Hill shadows for the sun (the same sun the ground shading uses): from every spot, look toward the sun along the
 // ground; if a hill rises above the sun's line, the spot is in shade. Soft at the edges (a hill only just reaching the
 // line gives part shade), then blurred a little. Done once when the course loads (a fraction of a second).
-const SUN_Z = ENV_SUN ? ENV_SUN.z : TB ? 0.55 : (z => Math.tan(Math.max(5.5, Math.atan(z) * 180 / Math.PI - 6) * Math.PI / 180))(PGX ? 0.2 : LB ? 0.24 : AU ? 0.13 : WC ? 0.15 : DS ? 0.24 : PB ? 0.15 : 0.26);   // (Dec 28: Morning half an hour earlier, the sun about 6 degrees lower, never as low as Dawn's)   // (Pebble: about an hour after sunrise, the sun ~10 degrees up; Wolf Creek earlier too)   // (earlier in the day: a low sun, long shadows)   // (Disney: mid-morning Florida sun from the south-east)   // (Augusta: about 45 minutes after sunrise, the sun 9 degrees up)   // (all of them morning; Peacock Gap right at dawn)
+const SUN_Z = ENV_SUN ? ENV_SUN.z : NIGHT ? 0.55 : (z => Math.tan(Math.max(5.5, Math.atan(z) * 180 / Math.PI - 6) * Math.PI / 180))(PGX ? 0.2 : LB ? 0.24 : AU ? 0.13 : WC ? 0.15 : DS ? 0.24 : PB ? 0.15 : 0.26);   // (Dec 28: Morning half an hour earlier, the sun about 6 degrees lower, never as low as Dawn's)   // (Pebble: about an hour after sunrise, the sun ~10 degrees up; Wolf Creek earlier too)   // (earlier in the day: a low sun, long shadows)   // (Disney: mid-morning Florida sun from the south-east)   // (Augusta: about 45 minutes after sunrise, the sun 9 degrees up)   // (all of them morning; Peacock Gap right at dawn)
 function hillShadows() { const T0 = performance.now(); try {
   const nx = HG.nx, ny = HG.ny, out = new Uint8Array(nx * ny), sz = SUN_Z, hx = SUNH[0], hy = SUNH[1], hl = Math.hypot(hx, hy);
   const dx = hx / hl, dy = hy / hl, tanE = sz / 0.82, st = 3 / HG.s, K = Math.ceil(220 / (st * HG.s)), raw = new Float32Array(nx * ny);
@@ -2822,6 +2826,12 @@ if (TB && RD.AP) { const okAt = (x, y) => { const s = surfAt(x, y); return s !==
   for (const t of TREES) if (t.kind === 24 && hash(Math.round(t.x * 3), Math.round(t.y * 7)) < 0.35 && LAMPS.some(l => l.post && Math.abs(l.x - t.x) < 35 && Math.abs(l.y - t.y) < 35)) LAMPS.push({ x: t.x + 0.9, y: t.y + 0.4, up: true });
   for (const b of BUILDS) { const n = Math.min(3, Math.max(2, Math.round(b.r / 8))); for (let k = 0; k < n; k++) { const a = k / n * 6.283, x = b.cx + Math.cos(a) * (b.r + 5), y = b.cy + Math.sin(a) * (b.r + 5); if (okAt(x, y)) LAMPS.push({ x, y, tall: true, warm: 1 }); } }
   if (PRAC_MAT) { const m = PRAC_MAT, ca = Math.cos(m.a), sa = Math.sin(m.a); for (const o of [-24, -8, 8, 24]) LAMPS.push({ x: m.cx - ca * 6 - sa * o, y: m.cy - sa * 6 + ca * o, flood: true }); } }
+if (NIGHT && !TB) { const okAt = (x, y) => { const s = surfAt(x, y); return s !== 'fairway' && s !== 'green' && s !== 'tee' && s !== 'water' && s !== 'sand' && s !== 'fringe' && !inBuilding(x, y, 3) && !(CART.segs.length && cartDist(x, y) < 3) && !(AUP.map.size && auPathDist(x, y) < 3); };
+  const put = (x, y, ax, ay) => { for (const k of [1, 1.25, 1.55, 0.8]) { const px = ax + (x - ax) * k, py = ay + (y - ay) * k; if (okAt(px, py) && !LAMPS.some(l => l.stad && Math.hypot(l.x - px, l.y - py) < 45)) { LAMPS.push({ x: px, y: py, flood: true, stad: true, ax, ay }); return; } } };
+  for (const h of ALLH) { const t = h.teeBox || (h.teeBoxes && h.teeBoxes[0]), g = h.green; if (!t || !g) continue; const tx = t.cx, ty = t.cy, gx = g.x, gy = g.y, L = Math.hypot(gx - tx, gy - ty); if (L < 20) continue;
+    const ux = (gx - tx) / L, uy = (gy - ty) / L, n = Math.max(1, Math.round(L / 75)); let side = 1;
+    for (let k = 0; k <= n; k++) { const s = L * k / n, cx = tx + ux * s, cy = ty + uy * s, off = 36 + hash(h.n, k) * 8; put(cx - uy * off * side, cy + ux * off * side, cx, cy); side = -side; }
+    put(gx + uy * 34, gy - ux * 34, gx, gy); put(gx - uy * 34 + ux * 20, gy + ux * 34 + uy * 20, gx, gy); } }
 // San Juan Hills' range: tall netting down both sides, on poles every 25 m, each pole carrying a pair of flood lights
 // facing in over the range (daytime: unlit)
 const NETS = [];
@@ -2862,8 +2872,8 @@ function drawNet(o) { const hz = HZ * cam.z;
   const [ax, ay] = w2s(o.a.x, o.a.y), [bx, by] = w2s(o.b.x, o.b.y), H = 7 * hz;
   ctx.fillStyle = 'rgba(20,24,22,0.34)'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by - H); ctx.lineTo(ax, ay - H); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(30,32,30,0.65)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k <= 6; k++) { const f = k / 6; ctx.moveTo(ax, ay - H * f); ctx.lineTo(bx, by - H * f); } ctx.stroke(); }
-const LAMPMAP = (() => { if (!LAMPS.length) return null; const W0 = COURSE.world, S = 2, nx = Math.ceil((W0.x1 - W0.x0) / S) + 1, ny = Math.ceil((W0.y1 - W0.y0) / S) + 1, R = new Float32Array(nx * ny), U = new Float32Array(nx * ny);
-  for (const l of LAMPS) { const rr = l.flood ? 90 : l.up ? 5 : l.tall ? 34 : 13, r0 = l.flood ? 34 : l.up ? 1.6 : l.tall ? 10 : 3.4, I = l.flood ? 0.3 : l.up ? 0.9 : l.tall ? (l.warm ? 0.7 : 0.85) : 0.8, i0 = Math.floor((l.x - rr - W0.x0) / S), i1 = Math.ceil((l.x + rr - W0.x0) / S), j0 = Math.floor((l.y - rr - W0.y0) / S), j1 = Math.ceil((l.y + rr - W0.y0) / S);
+const LAMPMAP = (() => { if (!LAMPS.length) return null; const W0 = COURSE.world, S = TB ? 2 : 4, nx = Math.ceil((W0.x1 - W0.x0) / S) + 1, ny = Math.ceil((W0.y1 - W0.y0) / S) + 1, R = new Float32Array(nx * ny), U = new Float32Array(nx * ny);
+  for (const l of LAMPS) { const rr = l.stad ? 120 : l.flood ? 90 : l.up ? 5 : l.tall ? 34 : 13, r0 = l.stad ? 52 : l.flood ? 34 : l.up ? 1.6 : l.tall ? 10 : 3.4, I = l.stad ? 0.62 : l.flood ? 0.3 : l.up ? 0.9 : l.tall ? (l.warm ? 0.7 : 0.85) : 0.8, i0 = Math.floor((l.x - rr - W0.x0) / S), i1 = Math.ceil((l.x + rr - W0.x0) / S), j0 = Math.floor((l.y - rr - W0.y0) / S), j1 = Math.ceil((l.y + rr - W0.y0) / S);
     for (let j = Math.max(0, j0); j <= Math.min(ny - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) { const d = Math.hypot(W0.x0 + i * S - l.x, W0.y0 + j * S - l.y); if (d > rr) continue;
       const v = I / (1 + (d / r0) * (d / r0)) * (1 - smooth01(d / rr)); if (l.up) U[j * nx + i] += v; else R[j * nx + i] += v; } }
   const D = new Uint8Array(nx * ny * 4); for (let o = 0; o < nx * ny; o++) { D[o * 4] = Math.round(255 * Math.sqrt(Math.min(1, R[o]))); D[o * 4 + 1] = Math.round(255 * Math.sqrt(Math.min(1, U[o]))); D[o * 4 + 3] = 255; }
@@ -3191,10 +3201,10 @@ void main() {
 let MOWH = [0, 1];
 // The sky, matched to the course photos (Pebble Beach and Augusta on a clear morning): a deep clear blue overhead,
 // paling to a soft hazy blue-white at the horizon; the far land and trees fade into that same horizon color.
-const SKY_H = TB ? 'vec3(0.13, 0.18, 0.31)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.74, 0.66, 0.64)' : 'vec3(0.8, 0.82, 0.85)') : DAWN ? 'vec3(1.0, 0.52, 0.3)' : ENV.tod === 'evening' ? 'vec3(0.98, 0.7, 0.48)' : ENV.tod === 'midday' ? 'vec3(0.78, 0.87, 0.95)' : 'vec3(0.80, 0.88, 0.92)',
-  SKY_Z = TB ? 'vec3(0.02, 0.04, 0.13)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.42, 0.42, 0.5)' : 'vec3(0.6, 0.64, 0.7)') : DAWN ? 'vec3(0.13, 0.17, 0.38)' : ENV.tod === 'evening' ? 'vec3(0.28, 0.34, 0.58)' : ENV.tod === 'midday' ? 'vec3(0.26, 0.52, 0.88)' : 'vec3(0.33, 0.58, 0.84)',
-  SKY_M = TB ? 'vec3(0.035, 0.06, 0.16)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.6, 0.55, 0.58)' : 'vec3(0.72, 0.75, 0.79)') : DAWN ? 'vec3(0.55, 0.36, 0.46)' : ENV.tod === 'evening' ? 'vec3(0.74, 0.56, 0.6)' : ENV.tod === 'midday' ? 'vec3(0.5, 0.7, 0.9)' : 'vec3(0.56, 0.74, 0.88)',
-  HAZE = TB ? 'vec3(0.12, 0.17, 0.29)' : CLOUDY ? 'vec3(0.74, 0.76, 0.79)' : DAWN ? 'vec3(0.82, 0.55, 0.48)' : ENV.tod === 'evening' ? 'vec3(0.84, 0.74, 0.7)' : 'vec3(0.68, 0.78, 0.86)';   // (Turtle Bay: the night sky, a deep navy)
+const SKY_H = NIGHT ? 'vec3(0.13, 0.18, 0.31)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.74, 0.66, 0.64)' : 'vec3(0.8, 0.82, 0.85)') : DAWN ? 'vec3(1.0, 0.52, 0.3)' : ENV.tod === 'evening' ? 'vec3(0.98, 0.7, 0.48)' : ENV.tod === 'midday' ? 'vec3(0.78, 0.87, 0.95)' : 'vec3(0.80, 0.88, 0.92)',
+  SKY_Z = NIGHT ? 'vec3(0.02, 0.04, 0.13)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.42, 0.42, 0.5)' : 'vec3(0.6, 0.64, 0.7)') : DAWN ? 'vec3(0.13, 0.17, 0.38)' : ENV.tod === 'evening' ? 'vec3(0.28, 0.34, 0.58)' : ENV.tod === 'midday' ? 'vec3(0.26, 0.52, 0.88)' : 'vec3(0.33, 0.58, 0.84)',
+  SKY_M = NIGHT ? 'vec3(0.035, 0.06, 0.16)' : CLOUDY ? (ENV.tod === 'evening' ? 'vec3(0.6, 0.55, 0.58)' : 'vec3(0.72, 0.75, 0.79)') : DAWN ? 'vec3(0.55, 0.36, 0.46)' : ENV.tod === 'evening' ? 'vec3(0.74, 0.56, 0.6)' : ENV.tod === 'midday' ? 'vec3(0.5, 0.7, 0.9)' : 'vec3(0.56, 0.74, 0.88)',
+  HAZE = NIGHT ? 'vec3(0.12, 0.17, 0.29)' : CLOUDY ? 'vec3(0.74, 0.76, 0.79)' : DAWN ? 'vec3(0.82, 0.55, 0.48)' : ENV.tod === 'evening' ? 'vec3(0.84, 0.74, 0.7)' : 'vec3(0.68, 0.78, 0.86)';   // (Turtle Bay: the night sky, a deep navy)
 // ---------------- 3D objects: trees, bushes, buildings, streets ----------------
 // Real 3D shapes drawn on the graphics chip into the same picture as the ground, so hills hide them and they hide each
 // other properly: every tree is a little solid model (a trunk and limbs under clumps of leaves, shaped by its kind),
@@ -3609,7 +3619,7 @@ function makeObj3D(gl, sh) {
   // ---- the shaders: the ground's own projection (raised ground goes up the screen, nearer ground hides farther) ----
   const HEAD = `#version 300 es
 precision highp float;
-uniform vec2 uRes, uCamUV; uniform float uZ, uISO, uRot, uHZ, uLc, uD;${TB ? ' uniform sampler2D uLp; uniform vec4 uLpB;' : ''}
+uniform vec2 uRes, uCamUV; uniform float uZ, uISO, uRot, uHZ, uLc, uD;${NIGHT ? ' uniform sampler2D uLp; uniform vec4 uLpB;' : ''}
 // a real camera (perspective): things farther away are smaller, so moving the view forward is moving through the
 // course, not a zoom. uD is how far the camera sits back from the middle of the view, in meters; w is distance / uD
 vec4 place(vec2 w, float h) { float c = cos(uRot), s = sin(uRot); vec2 UV = vec2(w.x * c - w.y * s, w.x * s + w.y * c);
@@ -3640,7 +3650,7 @@ void main() { float c = cos(iR), s = sin(iR); bool trunk = aK.x < 0.5;
   bool flower = aK.x > 1.5; vec3 n0 = trunk ? aN : vec3(aN.xy / iS.y, aN.z / iS.x); vec3 n = normalize(vec3(n0.x * c - n0.y * s, n0.x * s + n0.y * c, n0.z));
   gl_Position = place(iP.xy + xy, iP.z + aP.z * iS.x); vW = vec3(iP.xy + xy, iP.z + aP.z * iS.x) + vec3(iP.x * 0.37, 0., 0.); vLeaf = trunk ? 0. : flower ? 2. : 1.;
   float nd = dot(n, SUN), up = n.z * 0.5 + 0.5, hv = fract(sin(dot(iP.xy, vec2(12.9898, 78.233))) * 43758.5), hv2 = fract(hv * 7.31);
-  vec3 sky = ${TB ? 'vec3(0.14, 0.19, 0.33)' : 'vec3(0.46, 0.54, 0.74)'} * (0.62 + 0.5 * up) * ${ENVC.tsky.toFixed(2)}, sunC = ${TB ? 'vec3(0.46, 0.55, 0.76)' : 'vec3(1.18, 1.07, 0.88)'} * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')});   // (Turtle Bay: moonlight)
+  vec3 sky = ${NIGHT ? 'vec3(0.14, 0.19, 0.33)' : 'vec3(0.46, 0.54, 0.74)'} * (0.62 + 0.5 * up) * ${ENVC.tsky.toFixed(2)}, sunC = ${NIGHT ? 'vec3(0.46, 0.55, 0.76)' : 'vec3(1.18, 1.07, 0.88)'} * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')});   // (Turtle Bay: moonlight)
   vec3 col;
   if (trunk) { float lam = max(0., nd); col = iBark * (sky * 0.8 + sunC * lam * 0.75) * (0.62 + 0.38 * smoothstep(0., 0.25, aP.z)); }
   else { float wrap = clamp((nd + 0.4) / 1.4, 0., 1.); wrap *= wrap;
@@ -3652,7 +3662,7 @@ void main() { float c = cos(iR), s = sin(iR); bool trunk = aK.x < 0.5;
     // the low morning sun turns the lit leaves a shining yellow-gold (strongest on the sunniest side of each crown)
     if (!flower) col += vec3(0.3, 0.22, 0.03) * pow(lit, 2.2) * (0.45 + 0.55 * lowr) * (0.6 + 0.8 * dot(iLeaf, vec3(0.3, 0.6, 0.1)) / 0.2);
     col *= 0.88 + 0.24 * aK.y; }
-  ${TB ? `{ vec2 L2 = textureLod(uLp, (iP.xy + xy - uLpB.xy) / uLpB.zw, 0.).rg; L2 *= L2; float zz = aP.z * iS.x; vec3 alb = trunk || flower ? iBark : iLeaf;   // the lamps and uplights: warm gold on trunks and fronds
+  ${NIGHT ? `{ vec2 L2 = textureLod(uLp, (iP.xy + xy - uLpB.xy) / uLpB.zw, 0.).rg; L2 *= L2; float zz = aP.z * iS.x; vec3 alb = trunk || flower ? iBark : iLeaf;   // the lamps and uplights: warm gold on trunks and fronds
     col += alb * (trunk ? vec3(1.35, 0.9, 0.45) : vec3(1.2, 1.05, 0.5)) * (L2.x * 1.9 / (1. + zz * zz / 40.) + L2.y * (trunk ? 2.6 : 2.1) * (0.55 + 0.45 * smoothstep(0., 0.6, aP.z))); }` : ''}
   vFg = smoothstep(1., 5., gl_Position.w - 1.); vCol = col; vTone = aK.y; }`;   // (vFg: far trees fade into the haze, like the ground)
   const FS_C = `#version 300 es
@@ -3684,7 +3694,7 @@ void main() { float H = vI.x, R = vI.y, tr = vI.z, cz = vZ.x * H, vz = vZ.y * H,
   float a = max(crown * 0.9, trunk * 0.85); if (a < 0.01) discard; frag = vec4(a); }`;
   const VS_B = HEAD + `in vec3 aP; in vec3 aN; in vec3 aC; out vec3 vCol; out float vTone;
 void main() { gl_Position = place(aP.xy, aP.z); float lam = max(0., dot(aN, SUN));
-  vCol = mix(aC * ${TB ? '(vec3(0.15, 0.2, 0.34) + vec3(0.44, 0.53, 0.74) * lam + vec3(1.3, 0.92, 0.52) * 2.0 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.))' : `(vec3(0.46, 0.54, 0.74) * ${ENVC.tsky.toFixed(2)} * (0.34 + 0.5 * max(aN.z, 0.)) + vec3(1.18, 1.07, 0.88) * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')}) * lam * 0.95)`   /* (Rhodes: the side away from the sun much darker) */}, ${SKY_H}, smoothstep(1., 5., gl_Position.w - 1.)); vTone = 0.; }`;
+  vCol = mix(aC * ${NIGHT ? '(vec3(0.15, 0.2, 0.34) + vec3(0.44, 0.53, 0.74) * lam + vec3(1.3, 0.92, 0.52) * 2.0 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.))' : `(vec3(0.46, 0.54, 0.74) * ${ENVC.tsky.toFixed(2)} * (0.34 + 0.5 * max(aN.z, 0.)) + vec3(1.18, 1.07, 0.88) * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')}) * lam * 0.95)`   /* (Rhodes: the side away from the sun much darker) */}, ${SKY_H}, smoothstep(1., 5., gl_Position.w - 1.)); vTone = 0.; }`;
   const mk = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
   const FS_T = `#version 300 es
@@ -3704,7 +3714,7 @@ void main() { if (vHide > 0.5) {   // (Rhodes, Dec 28: a tree in the way stays, 
   // blobs; bark: fine vertical furrows
   if (vLeaf > 0.5 && vLeaf < 1.5) { float a = vn3(vW * 2.3), b = vn3(vW * 6.1 + 3.7); float m = a * 0.6 + b * 0.4; col *= 0.66 + 0.62 * smoothstep(0.18, 0.82, m); col = mix(col, col * vec3(0.92, 1.02, 0.9), b * 0.3); }
   else if (vLeaf < 0.5) { float f = vn3(vec3(vW.x * 9., vW.y * 9., vW.z * 1.2)); col *= 0.78 + 0.34 * f; }
-  ${TB ? '{ float lu = dot(col, vec3(0.3, 0.59, 0.11)); col = max(vec3(0.), mix(vec3(lu), col, 1.28)) * vec3(0.95, 1.0, 1.06); }' : ''}
+  ${NIGHT ? '{ float lu = dot(col, vec3(0.3, 0.59, 0.11)); col = max(vec3(0.), mix(vec3(lu), col, 1.28)) * vec3(0.95, 1.0, 1.06); }' : ''}
   frag = vec4(mix(col, ${SKY_H}, vFg), 1.); }`;   // (a tree in the way is gone entirely while it blocks the ball or the shot)
   // buildings' shadows (Rhodes: every object casts one): each corner of a building is slid along the ground away from the
   // sun by its height above the ground (as far as the low sun really throws it), and the shape it makes is shade
@@ -3752,7 +3762,7 @@ precision mediump float; out vec4 frag; void main() { frag = vec4(0.74); }`;
     bvao = gl.createVertexArray(); gl.bindVertexArray(bvao); attr(pB, 'aP', bb, 3, 9, 0, 0); attr(pB, 'aN', bb, 3, 9, 3, 0); attr(pB, 'aC', bb, 3, 9, 6, 0); bverts = S3.length / 9;
     bsvao = gl.createVertexArray(); gl.bindVertexArray(bsvao); attr(pBS, 'aP', bb, 3, 9, 0, 0); }
   gl.bindVertexArray(null);
-  const uni = (p, u) => { const g = U(p); gl.uniform2f(g('uRes'), u.gw, u.gh); { const lf = g('uResF'); if (lf) gl.uniform2f(lf, u.gw, u.gh); } gl.uniform2f(g('uCamUV'), u.cu, u.cv); gl.uniform1f(g('uZ'), u.z); gl.uniform1f(g('uISO'), ISO); gl.uniform1f(g('uD'), camD()); gl.uniform1f(g('uRot'), cam.rot); gl.uniform1f(g('uHZ'), HZ); gl.uniform1f(g('uLc'), u.lc); if (TB) { gl.uniform1i(g('uLp'), 8); gl.uniform4f(g('uLpB'), ...LPB); } };
+  const uni = (p, u) => { const g = U(p); gl.uniform2f(g('uRes'), u.gw, u.gh); { const lf = g('uResF'); if (lf) gl.uniform2f(lf, u.gw, u.gh); } gl.uniform2f(g('uCamUV'), u.cu, u.cv); gl.uniform1f(g('uZ'), u.z); gl.uniform1f(g('uISO'), ISO); gl.uniform1f(g('uD'), camD()); gl.uniform1f(g('uRot'), cam.rot); gl.uniform1f(g('uHZ'), HZ); gl.uniform1f(g('uLc'), u.lc); if (NIGHT) { gl.uniform1i(g('uLp'), 8); gl.uniform4f(g('uLpB'), ...LPB); } };
   let sfb = null, stex = null, sw = 0, shh = 0;
   return { stats: { trees: instTotal, verts: vertTotal, building: bverts }, trainsShown: false, hasTrains: !!MONO,
     debugTrains(t) { return MONO ? MONO.map(L => ({ resort: L.resort, len: Math.round(L.len), stS: L.stS && Math.round(L.stS), rev: L.rev, cw0: L.cw0, u: trainFront(L, t), at: (() => { const u = trainFront(L, t); return u == null ? null : beamAt(L, Math.max(0, Math.min(L.len, u))).slice(0, 3).map(Math.round); })() })) : null; },
@@ -4183,11 +4193,11 @@ vec3 farL(vec3 c, vec2 w) { bool wat = c.b > c.g + 0.03;
     gc = mix(gc, vec3(0.28, 0.38, 0.16), smoothstep(0.6, 0.95, cr) * cr2 * 0.6); c = mix(gc, vec3(0.36, 0.46, 0.22), smoothstep(0.74, 0.8, gap) * 0.8);`}
     c *= 0.72 + 0.4 * clamp(vLit, 0., 1.3); }
   else c = mix(c, vec3(0.32, 0.52, 0.68), 0.3 * smoothstep(0.5, 3., vFog));
-  ${TB ? 'c *= wat ? vec3(0.62, 0.72, 0.98) : vec3(0.45, 0.55, 0.82);   // (moonlit, like the rest of the island)' : ''}
+  ${NIGHT ? 'c *= wat ? vec3(0.62, 0.72, 0.98) : vec3(0.45, 0.55, 0.82);   // (moonlit, like the rest of the island)' : ''}
   return mix(c, mix(${HAZE}, ${SKY_H}, smoothstep(2., 5., vFog)), smoothstep(0.9, 5., vFog)); }
 `;
     fsrc = fs.replace('void main() {', FARL + 'void main() {').replace(/if \(t\.x < 0\. \|\| t\.x > 1\. \|\| t\.y < 0\. \|\| t\.y > 1\.\) \{[\s\S]*?\}   \/\* \(Disney/, m => m.replace(/frag = vec4\(/g, 'frag = vec4(farL(').replace(/, 1\.\); return;/g, ', w), 1.); return;'))
-    if (TB) fsrc = fsrc.replace('out vec4 frag;', 'uniform sampler2D uLp; uniform vec4 uLpB;\nout vec4 frag;');
+    if (NIGHT) fsrc = fsrc.replace('out vec4 frag;', 'uniform sampler2D uLp; uniform vec4 uLpB;\nout vec4 frag;');
     fsrc = fsrc.replace('vec2 p = gl_FragCoord.xy - uRes * 0.5;', `vec2 p = gl_FragCoord.xy - uRes * 0.5;
   // ground (a rock, a hill, a canyon wall) standing up between the camera and your shot: a big see-through circle is
   // cut in it, so the ball, the line and the hole behind show. Only ground that is nearer than the ball AND higher than
@@ -4255,7 +4265,7 @@ vec3 farL(vec3 c, vec2 w) { bool wat = c.b > c.g + 0.03;
     vec3 amb = ${AU ? 'vec3(0.46, 0.56, 0.86)' : WC ? 'vec3(0.3, 0.39, 0.8)' : DS ? 'vec3(0.44, 0.55, 0.92)' : PB ? 'vec3(0.38, 0.5, 0.95)' : PGX ? 'vec3(0.46, 0.57, 0.9)' : PG ? 'vec3(0.5, 0.6, 0.88)' : 'vec3(0.5, 0.6, 0.9)'};   // (the shade: a cool, sky-lit blue)
     lit *= 1. - texture(uTS, gl_FragCoord.xy / uRes).r * uTSon * ${ENVC.shadows.toFixed(2)} * (1. - smoothstep(0., 1.2, dW))${COAST ? ' * smoothstep(0.2, 0.9, vL)' : ''};   // the trees' shadows (drawn just before the ground); (Rhodes, Dec 28) not on water: a pond or the sea doesn't take a tree's shadow
     ${ENVC.lit} amb *= ${ENVC.amb};
-    ${TB ? `// night: the moon's cool light and the dark blue of the night sky in the shade; the lamps' warm pools on top, and their
+    ${NIGHT ? `// night: the moon's cool light and the dark blue of the night sky in the shade; the lamps' warm pools on top, and their
     // light shimmering in long streaks on the water toward you
     vec3 alb = col; col *= mix(vec3(0.15, 0.2, 0.34), vec3(0.44, 0.53, 0.74), min(lit, 1.));   // (moonlight: enough to read the course, but the lamps are the main light)
     vec2 L2 = texture(uLp, (w - uLpB.xy) / uLpB.zw).rg; L2 *= L2;
@@ -4265,14 +4275,14 @@ vec3 farL(vec3 c, vec2 w) { bool wat = c.b > c.g + 0.03;
       float sh = smoothstep(0.35, 0.8, vn(vec2(w.x * 1.6 + uTime * 0.4, w.y * 0.5 - uTime * 0.3) + 7.) * 0.6 + vn(vec2(w.x * 4.5, w.y * 1.2 + uTime * 0.9)) * 0.4);
       col += vec3(1.0, 0.72, 0.4) * rf * (0.25 + 1.3 * sh) * 0.38 * smoothstep(0., 1.5, dW); }
     { float lu = dot(col, vec3(0.3, 0.59, 0.11)); col = max(vec3(0.), mix(vec3(lu), col, 1.28)) * vec3(0.95, 1.0, 1.06); }
-    { float rim = dG > -7. ? exp(-abs(dG) / 2.2) : 0., pu = 0.75 + 0.25 * sin(uTime * 0.9 + w.x * 0.05 + w.y * 0.04);   // the greens glow softly at their edges, a slow cyan-violet pulse
+    ${TB ? '' : 'if (false)'} { float rim = dG > -7. ? exp(-abs(dG) / 2.2) : 0., pu = 0.75 + 0.25 * sin(uTime * 0.9 + w.x * 0.05 + w.y * 0.04);   // the greens glow softly at their edges, a slow cyan-violet pulse
       col += mix(vec3(0.05, 0.22, 0.32), vec3(0.2, 0.1, 0.34), 0.5 + 0.5 * sin(w.x * 0.03 - w.y * 0.02)) * rim * pu * 0.55; }   // (rich color: a little more saturated, a touch of night blue)
     if (false)` : ''}
     col *= mix(amb, ${AU ? 'vec3(1.06, 1.02, 0.9)' : WC ? 'vec3(1.14, 1.0, 0.82)' : DS ? 'vec3(1.08, 1.02, 0.9)' : PB ? 'vec3(1.14, 1.01, 0.8)' : PGX ? 'vec3(1.02, 1.0, 0.95)' : 'vec3(1.06, 1.01, 0.92)'} * ${ENVC.sun}, min(lit, 1.)) + vec3(0.1, 0.07, 0.02) * max(0., lit - 1.);
     ${ENVC.grade}
     vec2 cw = w / 170. - uWind * uTime / 170.;
     float cl = smoothstep(0.52, 0.8, vn(cw) * 0.65 + vn(cw * 2.7 + 7.3) * 0.35);
-    col *= mix(vec3(1.), vec3(0.8, 0.84, 0.95), cl * ${TB ? '0.25' : '0.75'}); }
+    col *= mix(vec3(1.), vec3(0.8, 0.84, 0.95), cl * ${NIGHT ? '0.25' : '0.75'}); }
   frag = vec4(col, 1.);
 }`);
   if ((PB || TB) && V3D) fsrc = fsrc.replace('precision highp float;', 'precision highp float;\n#define PBSEA 1');
@@ -4378,7 +4388,7 @@ void main() { float y = gl_FragCoord.y - uRes.y * 0.5 - uYh, t = clamp(y / (uRes
     const VIS = screenWorld(); const tsx = O3 ? O3.shadows({ vis: VIS, cu, cv: cv_, z: cam.z * gs, gw, gh, lc, lb: [HG.x0, HG.y0, HG.s], ln: [HG.nx, HG.ny], lr: LR }) : null;
     gl.useProgram(prog); gl.viewport(0, 0, gw, gh); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, tsx); gl.uniform1i(Ul.uTS, 6); gl.uniform1f(Ul.uTSon, tsx ? 1 : 0);
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, tL);
-    gl.clearColor(...(TB ? [0.13, 0.18, 0.31] : [0.80, 0.88, 0.92]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(...(NIGHT ? [0.13, 0.18, 0.31] : [0.80, 0.88, 0.92]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // the sky: from the horizon's pale haze up to a clear blue (only seen when the camera looks out low across the course)
     if (FULL3D() && SKYP) { const yh = ISO * D0 / HZ * cam.z * gs;   // (how far above the middle of the screen the horizon is)
       if (yh < gh * 0.5) { gl.disable(gl.DEPTH_TEST); gl.useProgram(SKYP.p); gl.uniform2f(SKYP.res, gw, gh); gl.uniform1f(SKYP.yh, yh); gl.bindBuffer(gl.ARRAY_BUFFER, VBUF);
@@ -5004,7 +5014,7 @@ function playSfx(n, vol = 1, rate = 1) {
   const b = SFX.buf[n]; if (!b || !AC) return false;
   const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(SFX.gFx); s.start(); return true;
 }
-function startBirds() { if (TB || SFX.birds || !SFX.buf.birds) return;   // (no birdsong at night on the island: just the surf)
+function startBirds() { if (NIGHT || SFX.birds || !SFX.buf.birds) return;   // (no birdsong at night on the island: just the surf)
   SFX.birds = true; loopBed(SFX.buf.birds, SFX.gBirds, 6, 0.28); }
 // surf: the game's own wave sounds (made for it, no recording), a 72-second piece looped with a 4-second equal-power
 // crossfade, so the waves never seem to restart
@@ -6377,8 +6387,8 @@ const CUP = (() => { const rows = [[1, 7], [0, 9], [0, 9], [1, 7]], P = pixCanva
 const FLAGC0 = RV || TSG ? ['#f4c91f', '#d6ab12', '#b38a0b', '#f2efe6'] : PB ? ['#b30c26', '#950a20', '#78081a', '#f4f4f0'] : null;   // (Rhodes, Dec 29: Pebble's flags red again, on a pin white above and black below)
 // The pins and flags take the light of the hour like everything else: the side toward the sun in its color (red-gold at
 // dawn, warm in the evening), the side away and anything in a hill's or a tree's shadow in the cool sky light
-const PIN_SUN = TB ? [0.55, 0.62, 0.85] : CLOUDY ? [0.92, 0.92, 0.94] : DAWN ? [1.2, 0.82, 0.6] : ENV.tod === 'evening' ? [1.08, 0.95, 0.82] : ENV.tod === 'afternoon' ? [1.03, 1.0, 0.95] : [1.02, 1.0, 0.97],
-  PIN_SKY = TB ? [0.3, 0.35, 0.55] : CLOUDY ? [0.78, 0.8, 0.84] : DAWN ? [0.52, 0.6, 0.9] : ENV.tod === 'evening' ? [0.62, 0.63, 0.78] : [0.68, 0.72, 0.84];
+const PIN_SUN = NIGHT ? [0.55, 0.62, 0.85] : CLOUDY ? [0.92, 0.92, 0.94] : DAWN ? [1.2, 0.82, 0.6] : ENV.tod === 'evening' ? [1.08, 0.95, 0.82] : ENV.tod === 'afternoon' ? [1.03, 1.0, 0.95] : [1.02, 1.0, 0.97],
+  PIN_SKY = NIGHT ? [0.3, 0.35, 0.55] : CLOUDY ? [0.78, 0.8, 0.84] : DAWN ? [0.52, 0.6, 0.9] : ENV.tod === 'evening' ? [0.62, 0.63, 0.78] : [0.68, 0.72, 0.84];
 function pinSunAt(h) { if (h._sun != null) return h._sun; const c = h.cup; let s = 1;
   try { const HILLSH = globalThis.HILLSH; if (HILLSH) { const i = Math.round((c.x - HG.x0) / HG.s), j = Math.round((c.y - HG.y0) / HG.s); if (i >= 0 && j >= 0 && i < HG.nx && j < HG.ny) s = HILLSH[j * HG.nx + i] / 255; } } catch (e) {}
   // a tree between the pin and the low sun: its crown's shadow on the flag, about 1.5 m up
@@ -6440,7 +6450,12 @@ function drawPin(h) { if (globalThis.NOPINS) return;   // (the course pictures f
 const DIG = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'];
 const SIGNSPR = new Map();
 // a lamp post at night: a short dark post with a lantern on top, glowing warm (the floodlights over the range: tall poles)
-function drawLamp(l) { const [sx, sy] = w2s(l.x, l.y), hz = HZ * cam.z, ph = (l.flood ? 7 : l.tall ? 4.2 : 0.35) * hz, top = sy - ph, s = cam.z;   // (low lights in the ground; tall posts)
+function drawLamp(l) { if (l.stad) { const [sx, sy] = w2s(l.x, l.y), [tx2, ty2] = w2s(l.x, l.y, 22), s = cam.z, lw = Math.max(1, s * 0.35);
+    ctx.strokeStyle = '#191a1c'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx2, ty2); ctx.stroke();
+    const [ax2, ay2] = w2s(l.x + (l.ax - l.x) * 0.06, l.y + (l.ay - l.y) * 0.06, 21.5), hw = Math.max(3, s * 1.5), hh = Math.max(1.5, s * 0.5);
+    ctx.fillStyle = '#26282b'; ctx.fillRect(Math.min(tx2, ax2) - hw / 2, Math.min(ty2, ay2) - hh, Math.abs(ax2 - tx2) + hw, hh * 1.6);
+    ctx.fillStyle = 'rgba(255,226,170,0.55)'; ctx.fillRect(Math.min(tx2, ax2) - hw / 2, Math.min(ty2, ay2) + hh * 0.6, Math.abs(ax2 - tx2) + hw, Math.max(1, hh * 0.25)); return; }
+  const [sx, sy] = w2s(l.x, l.y), hz = HZ * cam.z, ph = (l.flood ? 7 : l.tall ? 4.2 : 0.35) * hz, top = sy - ph, s = cam.z;   // (low lights in the ground; tall posts)
   ctx.strokeStyle = '#1c1a17'; ctx.lineWidth = Math.max(1, s * (l.flood ? 0.22 : l.tall ? 0.14 : 0.2)); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, top); ctx.stroke();
   const r = Math.max(1.2, s * (l.flood ? 0.5 : l.tall ? 0.3 : 0.16)), gr = Math.max(3, s * (l.flood ? 2.6 : l.tall ? 2.2 : 0.9));
   const G = ctx.createRadialGradient(sx, top, 0, sx, top, gr); G.addColorStop(0, 'rgba(255,218,160,0.8)'); G.addColorStop(0.35, 'rgba(255,175,90,0.28)'); G.addColorStop(1, 'rgba(255,150,60,0)');
@@ -8753,7 +8768,7 @@ function reloadFor(what) { let sp = null; try { if (S.station == null && (S.mode
 // A new time or sky reloads the course (its light and shadows are set up when it loads); the wind changes right away.
 function pickConditions(cb) { let el = document.getElementById('envPick'); if (!el) { el = document.createElement('div'); el.id = 'envPick'; el.className = 'envPick'; document.body.appendChild(el); }
   const E = { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind };
-  const TODS = TB ? [['night', 'Night']] : [['dawn', 'Dawn'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
+  const TODS = TB ? [['night', 'Night']] : [['dawn', 'Dawn'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ...(window.__NIGHT_OK ? [['night', 'Night']] : [])];   /* (night on every course: still being finished, not offered yet) */
   const draw = () => { el.innerHTML = `<div class="tpIn"><div class="tpT">${COURSE_NAME}</div><div class="tpS">Conditions for the round</div>
     <div class="evL">Time of day</div><div class="evSeg${TODS.length > 4 ? ' tod' : ''}">${TODS.map(([k, n]) => `<button data-tod="${k}" class="${E.tod === k ? 'cur' : ''}">${n}</button>`).join('')}</div>
     <div class="evL">Sky</div><div class="evSeg">${[['clear', 'Clear'], ['cloudy', 'Cloudy']].map(([k, n]) => `<button data-sky="${k}" class="${E.sky === k ? 'cur' : ''}"${TB ? ' disabled' : ''}>${n}</button>`).join('')}</div>
@@ -9457,7 +9472,7 @@ function setSub(sub, hi) { if (!DS) return; if (sub === SUB) { if (hi != null) s
         for (const k of Object.keys(cl)) { if (LS_USER.has(k) || k === 'golf.course' || k === 'golf.disneySub') continue; let have = null; try { have = localStorage.getItem(k); } catch (e) {}
           if (cl[k] != null && have !== cl[k]) { miss.push(k); try { (window.__lsSet0 || localStorage.setItem.bind(localStorage))(k, cl[k]); } catch (e) {} } }   // (what's saved wins over the starting values; what you've changed since opening wins over both)
         let back = false; try { back = !!sessionStorage.getItem('golf.lsBack'); } catch (e) {}
-        if (miss.length && !playedSinceLoad && !back) { try { sessionStorage.setItem('golf.lsBack', '1'); if (!$('#menu').classList.contains('show')) { sessionStorage.setItem('golf.skipMenu', '1'); if (document.body.classList.contains('home')) sessionStorage.setItem('golf.afterLoad', 'home'); } } catch (e) {} location.reload(); return; }   /* (and it comes back to where you were, not the menu) */   // (right at the start, before you've touched anything: load again with them)
+        if (miss.length && !playedSinceLoad && !back && !LS_TOUCHED) {   /* (not once you've started tapping: Rhodes, Dec 29, the tees he'd just picked were thrown away by this reload; what came back takes effect next time it opens) */ try { sessionStorage.setItem('golf.lsBack', '1'); if (!$('#menu').classList.contains('show')) { sessionStorage.setItem('golf.skipMenu', '1'); if (document.body.classList.contains('home')) sessionStorage.setItem('golf.afterLoad', 'home'); } } catch (e) {} location.reload(); return; }   /* (and it comes back to where you were, not the menu) */   // (right at the start, before you've touched anything: load again with them)
         if (miss.includes('golf.player')) { PLAYER = cl['golf.player']; }
         const mine = {}; try { for (const k of LS_USER) mine[k] = localStorage.getItem(k); if (!Object.keys(cl).length) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (LS_SYNC(k)) mine[k] = localStorage.getItem(k); } } catch (e) {}   // (the first time, everything this phone has goes up)
         PREFS.ls = { ...cl, ...mine }; if (JSON.stringify(PREFS.ls) !== JSON.stringify(cl)) savePrefs({ ls: PREFS.ls });
@@ -10095,14 +10110,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 07:42 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 08:00 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 07:42 PM';
+{ const mine = 'Dec 29 08:00 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return;       const go = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, '')));
