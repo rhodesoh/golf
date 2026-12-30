@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 09:48 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 10:00 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const d = new Date(s.replace(/^(\w+ \d+) /, '$1 2026 ')); return isNaN(d) ? 0 : d.getTime(); };
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -3670,7 +3670,7 @@ void main() { float c = cos(iR), s = sin(iR); bool trunk = aK.x < 0.5;
     float lit = wrap * (0.25 + 0.75 * self);
     col = leaf * (sky * (0.55 + 0.25 * lowr) + sunC * lit * 0.95) * (0.58 + 0.42 * lowr);
     // the low morning sun turns the lit leaves a shining yellow-gold (strongest on the sunniest side of each crown)
-    if (!flower && !STAD) col += vec3(0.3, 0.22, 0.03) * pow(lit, 2.2) * (0.45 + 0.55 * lowr) * (0.6 + 0.8 * dot(iLeaf, vec3(0.3, 0.6, 0.1)) / 0.2);
+    if (!flower${STAD ? " && false" : ""}) col += vec3(0.3, 0.22, 0.03) * pow(lit, 2.2) * (0.45 + 0.55 * lowr) * (0.6 + 0.8 * dot(iLeaf, vec3(0.3, 0.6, 0.1)) / 0.2);
     col *= 0.88 + 0.24 * aK.y; }
   ${NIGHT ? `{ vec2 L2 = textureLod(uLp, (iP.xy + xy - uLpB.xy) / uLpB.zw, 0.).rg; L2 *= L2; float zz = aP.z * iS.x; vec3 alb = trunk || flower ? iBark : iLeaf;   // the lamps and uplights: warm gold on trunks and fronds
     col += alb * ${STAD ? `vec3(1.0, 1.05, 0.95) * min(L2.x, 1.) * 1.3 / (1. + zz * zz / 900.)` : `(trunk ? vec3(1.35, 0.9, 0.45) : vec3(1.2, 1.05, 0.5)) * (L2.x * 1.9 / (1. + zz * zz / 40.) + L2.y * (trunk ? 2.6 : 2.1) * (0.55 + 0.45 * smoothstep(0., 0.6, aP.z)))`}; }` : ''}
@@ -10159,14 +10159,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 09:48 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 10:00 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 09:48 PM';
+{ const mine = 'Dec 29 10:00 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return;       const go = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, '')));
