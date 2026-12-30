@@ -10044,7 +10044,7 @@ let addressOff = 0;
   if (!ok(S.ball)) { const b = S.redo && S.redo.ball; if (ok(b)) S.ball = { x: b.x, y: b.y }; else return; address(); return; }
   if (!ok(S.target) || !S.proj || !S.sol) { defaultTarget(); if (!CLUBS[S.clubIdx]) autoClub(); computeProj(false); }
   // the ball has to be on the screen at the address (not while you're dragging the camera around)
-  if (!ptrs.size && !S.aiming && performance.now() - (S.addrAt || 0) < 9000) { const [bx, by] = w2s(S.ball.x, S.ball.y); if (!(bx > -20 && bx < innerWidth + 20 && by > -20 && by < innerHeight + 20)) { addressOff = (addressOff || 0) + 1; if (addressOff >= 6) { addressOff = 0; frameShot(true); } } else addressOff = 0; }
+  if (false) {   /* (Rhodes, Dec 29: the camera cut to the ball while setting up a shot: removed) */ const [bx, by] = w2s(S.ball.x, S.ball.y); if (!(bx > -20 && bx < innerWidth + 20 && by > -20 && by < innerHeight + 20)) { addressOff = (addressOff || 0) + 1; if (addressOff >= 6) { addressOff = 0; frameShot(true); } } else addressOff = 0; }
   // (Rhodes, Dec 29: "Where's the swipe window?") the swing window has to be on the screen at the address: if it isn't
   // (laid out while the phone was handing the app a wrong size), lay it out again
   if (!$('#dock').classList.contains('min') && !$('#dock').classList.contains('hide')) { const r = $('#swingWrap').getBoundingClientRect(), Hs = window.innerHeight, Ws = window.innerWidth;
@@ -10086,22 +10086,20 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 05:49 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 06:03 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 05:49 PM';
+{ const mine = 'Dec 29 06:03 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
-      if (!m || m[1] === mine) return; let done = ''; try { done = sessionStorage.getItem('golf.upd') || ''; } catch (e) {} if (done === m[1]) return;
-      try { sessionStorage.setItem('golf.upd', m[1]); } catch (e) {}
-      if (document.getElementById('updBar')) return; const bar = document.createElement('button'); bar.id = 'updBar'; bar.textContent = 'New version ready · tap to update';
+      if (!m || m[1] === mine) return;       if (document.getElementById('updBar')) return; const bar = document.createElement('button'); bar.id = 'updBar'; bar.textContent = 'New version ready · tap to update';
       bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);z-index:300;padding:10px 18px;border-radius:999px;border:1.5px solid #d9b45a;background:rgba(16,30,21,.95);color:#efe7d4;font:italic 600 15px Fraunces,Georgia,serif;box-shadow:0 6px 20px rgba(0,0,0,.5)';
-      bar.onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); document.body.appendChild(bar); setTimeout(() => bar.remove(), 20000); } catch (e) {} };
-  setTimeout(chk, 3000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(chk, 500); }); }
+      bar.onclick = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); document.body.appendChild(bar); }   /* (stays until tapped: it used to vanish after 20 s and not come back) */ catch (e) {} };
+  setTimeout(chk, 3000); setInterval(() => { if (!document.hidden) chk(); }, 120000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(chk, 500); }); }
 
 </script>
 </body>
