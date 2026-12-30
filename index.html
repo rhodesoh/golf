@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 08:56 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 29 09:06 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     if (!m || m[1] === mine || window.__golfPlayed) return; try { if (sessionStorage.getItem('golf.updTry') === m[1]) return; sessionStorage.setItem('golf.updTry', m[1]); } catch (e) {}
     location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, ''))); }).catch(() => {});
@@ -131,6 +131,10 @@ html.pwa #dock{padding-bottom:calc(var(--sb) + 8px)}
 <body>
 <div id="boot" style="position:fixed;inset:0;z-index:200;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);display:grid;place-items:center;transition:opacity .4s ease"><div style="display:grid;gap:10px;justify-items:center"><div style="font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;letter-spacing:.5px">Striped Golf</div><div id="bootMsg" style="font:italic 500 16px Fraunces,Georgia,serif;color:#efe7d4;opacity:.85;min-height:20px"></div><div id="bootBar" style="width:150px;height:3px;border-radius:2px;background:rgba(239,231,212,.15);overflow:hidden;display:none"><i style="display:block;height:100%;width:40%;background:#d9b45a;border-radius:2px;animation:bootRun 1.1s ease-in-out infinite"></i></div></div></div>
 <script>/* (Dec 28) a reload for new conditions or tees says so, with a moving bar, until the course is ready (your round and spot come back with it) */try{var m=sessionStorage.getItem("golf.loadMsg");if(m){sessionStorage.removeItem("golf.loadMsg");document.getElementById("bootMsg").textContent=m;document.getElementById("bootBar").style.display="block";}}catch(e){}</script>
+<script>/* (Rhodes, Dec 29: the game sat on its opening screen) if something goes wrong while it opens, the opening screen says what, with a button to try again, instead of waiting forever */
+(function () { let shown = false; const show = msg => { const b = document.getElementById('boot'); if (!b || shown) return; shown = true; const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18%;text-align:center;color:#efe7d4;font:15px Georgia,serif;opacity:.9'; d.innerHTML = 'Something went wrong while opening:<br><small style="opacity:.7">' + String(msg).replace(/</g, '&lt;').slice(0, 160) + '</small><br><button style="margin-top:12px;padding:10px 20px;border-radius:999px;border:1.5px solid #d9b45a;background:#16281c;color:#efe7d4;font:italic 600 15px Georgia,serif">Try again</button>'; d.querySelector('button').onclick = () => location.replace(location.pathname + '?v=' + Date.now()); b.appendChild(d); };
+  addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', 'opening: ' + (e.message || '') + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} if (document.getElementById('boot')) show((e.message || 'error') + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
+  setTimeout(() => { if (document.getElementById('boot') && !document.getElementById('boot').classList.contains('off')) show('it is taking very long'); }, 45000); })();</script>
 <style>#boot.off{opacity:0;pointer-events:none}@keyframes bootRun{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}</style>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="world" aria-label="Golf course"></canvas>
@@ -4794,7 +4798,8 @@ function playsLike(d, dh) {   // d: flat meters to the target; dh: target height
   const T = descentTable(); if (!T.length || Math.abs(dh) < 0.05) return d;
   let a = T[0].a; if (d >= T[T.length - 1].carry) a = T[T.length - 1].a; else for (let i = 1; i < T.length; i++) if (d <= T[i].carry) { const u = Math.max(0, (d - T[i - 1].carry) / (T[i].carry - T[i - 1].carry)); a = T[i - 1].a + (T[i].a - T[i - 1].a) * u; break; }
   return Math.max(d * 0.5, d + dh / Math.tan(Math.max(0.35, a))); }
-function autoClub() {
+function autoClub() { try { autoClub0(); } finally { S.autoIdx = S.clubIdx; } }
+function autoClub0() {
   if (S.clubManual) return;
   // (Scratch, Rhodes Dec 29 later: the club picks itself again, by how far you've aimed, as on Standard; you still
   // choose where to aim. A club that went missing is put right first, so nothing that reads it can fail.)
@@ -4929,7 +4934,10 @@ function capTarget(club, fast) {
   S.reachCache = { club: S.clubIdx, ctrl: JSON.stringify(S.ctrl), d: reach };
   // aim at the distance the player asked for, as far as this club and these settings can reach;
   // so if height (or anything) brings the reach in and then back out, the target goes back out too
-  const want = Math.max(d, S.want || 0), nd = Math.min(want, reach);
+  // (Rhodes, Dec 29: lowered the shot, the target came in; raised it again, it stayed in) the distance you chose is
+  // remembered from the first time, and a reach that collapses (a club that can't get the ball up) never drags it in
+  if (!S.want) S.want = d;
+  const want = Math.max(d, S.want), nd = reach < want * 0.5 ? d : Math.min(want, reach);
   if (nd !== d) S.target = { x: S.ball.x + dx / d * nd, y: S.ball.y + dy / d * nd };
 }
 // aiming and the projected path ignore wind: players judge the wind themselves. Only the real shot feels it.
@@ -4945,8 +4953,12 @@ function computeProj(fast) {
   if (SCRATCH() && club.kind !== 'putter' && S.sol && S.sol.aim != null) S.sol.yaw = S.sol.aim;
   // (Rhodes, Dec 29) the club that picks itself never needs more than 100%: if backspin, height or the lie make this one
   // come up short (the plan says over 100%), the next longer club takes over, the target staying exactly where you put it
+  // and once a shorter club (back to the one first picked) can do it again within 100%, it comes back
+  if (!S.clubManual && !fast && !SCRATCH() && club.kind !== 'putter' && S.mode === 'address' && S.sol && S.sol.pct <= 1.005 && S.autoIdx != null && S.clubIdx < S.autoIdx && !(computeProj.up > 0)) {
+    for (let i = S.autoIdx; i > S.clubIdx; i--) { const c2 = CLUBS[i]; if (!c2 || c2.kind === 'putter') continue; const ct = { ...S.ctrl, deck: offDeck(c2) }; let s2 = null; try { s2 = SHOTS.solve(c2, ct, from, S.target, calm(), false, null); } catch (e) {}
+      if (s2 && s2.pct > 0 && s2.pct <= 1.0) { const keep = { ...S.target }, w = S.want, ai = S.autoIdx; S.clubIdx = i; S.target = keep; S.want = w; updateClubUI(); S.autoIdx = ai; computeProj.up = 1; try { computeProj(false); } finally { computeProj.up = 0; } return; } } }
   if (!S.clubManual && !fast && !SCRATCH() && club.kind !== 'putter' && S.mode === 'address' && S.sol && S.sol.pct > 1.005 && (computeProj.up || 0) < 4) {
-    let i = S.clubIdx - 1; while (i >= 0 && CLUBS[i] && CLUBS[i].kind === 'putter') i--;
+    let i = S.clubIdx - 1; while (i >= 0 && CLUBS[i] && (CLUBS[i].kind === 'putter' || (CLUBS[i].id === 'D' && !S.tee))) i--;   /* (never the driver off the ground) */
     if (i >= 0 && CLUBS[i]) { computeProj.up = (computeProj.up || 0) + 1; try { const keep = { ...S.target }, w = S.want; S.clubIdx = i; S.target = keep; S.want = w; updateClubUI(); computeProj(false); } finally { computeProj.up--; } return; } }
   // a club just picked: slide the target along its line until the swing needed is exactly 100% (the club's carry alone
   // came out at about 109%, because the power also counts the lie, the slope and the air)
@@ -6479,6 +6491,11 @@ function drawSign(g) {
 const STAKE = (() => { const h = Math.round(1 * HZ * ART), P = pixCanvas(3, h), w = [244, 244, 244], d = [170, 170, 170]; for (let y = 0; y < h; y++) { P.put(0, y, w); P.put(1, y, w); P.put(2, y, d); } return P.done(); })();   // a 1 m stake about 4 cm thick
 function drawStake(k) { blit(STAKE, k.x, k.y, 0); }
 // a bridge: its shadow on the water, the deck's edge, a grey concrete deck with joints, and pale railings with posts every 2 m (as in the aerial pictures)
+// "What a Sock!": a big gold shout across the screen for a shot carried more than 320 yards
+function sock() { const el = document.createElement('div'); el.textContent = 'What a Sock!';
+  el.style.cssText = 'position:fixed;left:0;right:0;top:32%;z-index:120;text-align:center;pointer-events:none;font:italic 800 clamp(40px,11vw,74px) Fraunces,Georgia,serif;color:#ffd965;text-shadow:0 3px 0 #6b4a0c,0 0 24px rgba(255,200,80,.55),0 8px 24px rgba(0,0,0,.6);transform:scale(.6) rotate(-6deg);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s ease';
+  document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'scale(1) rotate(-6deg)'; }));
+  setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'scale(1.15) rotate(-6deg)'; setTimeout(() => el.remove(), 400); }, 2400); }
 // (Rhodes, Dec 29: "bridges like this need better lighting") the bridges take the time of day's light like the
 // ground around them, instead of staying daytime grey in the evening shade
 const BR_TINT = NIGHT ? [0.3, 0.34, 0.5] : CLOUDY ? [0.78, 0.79, 0.82] : DAWN ? [0.66, 0.55, 0.52] : ENV.tod === 'evening' ? [0.62, 0.56, 0.56] : ENV.tod === 'afternoon' ? [0.9, 0.88, 0.84] : ENV.tod === 'midday' ? [1, 1, 0.98] : [0.92, 0.9, 0.86];
@@ -7863,7 +7880,7 @@ function drawShape() {
   });
   box.addEventListener('pointermove', e => { if (!drag) return; if (!moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) return; moved = true; from(e); });
   const up = e => { if (!drag) return; drag = false;
-    if (!moved && e && e.type === 'pointerup') { S.ctrl.side = 0; S.ctrl.height = 0; drawShape(); toast(SCRATCH() ? 'Normal height' : 'Straight, normal height'); }
+    if (!moved && e && e.type === 'pointerup') { S.ctrl.side = 0; S.ctrl.height = 0; S.want = null; S.aimSet = false; S.clubManual = false; try { updateLock(); } catch (x) {} defaultTarget(); S.clubIdx = -1; autoClub(); drawShape(); sliderShows.forEach(f => f()); toast(SCRATCH() ? 'Shot and target reset: normal height' : 'Shot and target reset: straight, normal height'); }   /* (Rhodes, Dec 29: a tap resets the shape and the target) */
     requestProj(false); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   box.addEventListener('keydown', e => {
@@ -8321,6 +8338,7 @@ function showReview(final) {
       // the carry, big, at the top as soon as the shot is struck; the total joins it once the ball has stopped
       // (the live yardage counts up on its own in the corner; once the ball has stopped, the carry joins the stats)
       if (!s.putt && final && car > 0) rows.unshift(`<span class="l">Carry</span> <b>${(car / YD).toFixed(0)}y</b>`);
+      if (!s.putt && final && car / YD > 320 && !s.sockShown && !(S.flight && S.flight.replay)) { s.sockShown = true; sock(); }   // (Rhodes, Dec 29: over 320 yards in the air)
       if (s.putt && final && tot > 0.05) { const ft = tot * 3.28084; rows.unshift(`<span class="l">Putt</span> <b>${ft < 10 ? ft.toFixed(1) : Math.round(ft)} ft</b>`); } } }   // (putts: how far it rolled, in feet)
   rows.push(row('Pace', 100 * (1 - Math.max(s.early, s.late)), s.early > 0.05 ? 'early · pulled' : s.late > 0.05 ? 'late · pushed' : 'on time'));
   if (s.putt && s.tempo != null) { const t = s.tempo; rows.push(row('Stroke', 100 * (1 - Math.min(1, Math.abs(t - 1) * 3)), Math.abs(t - 1) < 0.01 ? 'smooth' : t > 1 ? `quick · ${Math.round((t - 1) * 100)}% long` : `decelerated · ${Math.round((1 - t) * 100)}% short`)); }
@@ -10125,14 +10143,14 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 08:56 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 29 09:06 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
   if (up) up.onclick = step(10); if (dn) dn.onclick = step(-10); if (fv) fv.onclick = step(0); }
 // (Rhodes, Dec 29) the home-screen app keeps an old copy for a while after an update: on opening (and on coming back
 // to it), it asks the website for its newest build, and if that's newer it reloads itself (once per new build)
-{ const mine = 'Dec 29 08:56 PM';
+{ const mine = 'Dec 29 09:06 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       if (!m || m[1] === mine) return;       const go = () => location.replace(location.pathname + '?v=' + encodeURIComponent(m[1].replace(/[^0-9A-Za-z]/g, '')));
