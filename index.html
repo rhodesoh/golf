@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 30 04:30 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 30 06:20 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -2242,7 +2242,7 @@ const ENV = (() => { let e = {}; try { e = JSON.parse(localStorage.getItem('golf
 // every beam of nearly red-gold light runs very long; the shade a deep blue
 // (Rhodes, Dec 29) Night on every course: moonlight, and stadium lights on tall poles along every hole, aimed down
 // at the grass (lighting the course, never shining at the camera). Turtle Bay is always night
-const NIGHT = TB || ENV.tod === 'night', STAD = NIGHT && !TB;   // (STAD: night lit only by the stadium lights)
+const NIGHT = TB || ENV.tod === 'night', STAD = false;   // (Dec 30, Rhodes: no more stadium lights; every course's night is Luna Bay's moonlight)
 const DAWN = ENV.tod === 'dawn' && !TB;
 const ENV_SUN = DAWN ? { h: null, z: 0.075 } : ENV.tod === 'midday' ? { h: [0.12, -0.99], z: 1.45 } : ENV.tod === 'afternoon' ? { h: [-0.86, -0.5], z: 0.6 } : ENV.tod === 'evening' ? { h: [-0.97, 0.24], z: 0.16 } : null;
 const CLOUDY = ENV.sky === 'cloudy' && !NIGHT;
@@ -2887,7 +2887,7 @@ const TREES = [];
 // paths and the clubhouse that turn their trunks and fronds gold against the dark; tall floodlights over the range
 // (the real one is lit for night practice). The light is worked out once into a picture of the course (lampLight).
 const LAMPS = [];
-if (TB && RD.AP) { const okAt = (x, y) => { const s = surfAt(x, y); return s !== 'fairway' && s !== 'green' && s !== 'tee' && s !== 'water' && !inBuilding(x, y, 1.5); };
+if (NIGHT && RD.AP) { const okAt = (x, y) => { const s = surfAt(x, y); return s !== 'fairway' && s !== 'green' && s !== 'tee' && s !== 'water' && !inBuilding(x, y, 1.5); };
   let tall = 45; for (const p of RD.AP) { let acc = 8 + hash(Math.round(p[0]), Math.round(p[1])) * 18, side = 1;
     for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3], L = Math.hypot(bx - ax, by - ay); if (!L) continue; const ux = (bx - ax) / L, uy = (by - ay) / L;
       let s = acc; while (s < L) { const x = ax + ux * s - uy * 2.4 * side, y = ay + uy * s + ux * 2.4 * side;
@@ -2895,9 +2895,10 @@ if (TB && RD.AP) { const okAt = (x, y) => { const s = surfAt(x, y); return s !==
         tall += 30; if (tall >= 90) { const tx = ax + ux * s - uy * 3.4 * side, ty = ay + uy * s + ux * 3.4 * side; if (okAt(tx, ty) && !LAMPS.some(l => l.tall && Math.abs(l.x - tx) < 50 && Math.abs(l.y - ty) < 50)) { LAMPS.push({ x: tx, y: ty, tall: true }); tall = 0; } } }
       acc = s - L; } }
   for (const t of TREES) if (t.kind === 24 && hash(Math.round(t.x * 3), Math.round(t.y * 7)) < 0.35 && LAMPS.some(l => l.post && Math.abs(l.x - t.x) < 35 && Math.abs(l.y - t.y) < 35)) LAMPS.push({ x: t.x + 0.9, y: t.y + 0.4, up: true });
-  for (const b of BUILDS) { const n = Math.min(3, Math.max(2, Math.round(b.r / 8))); for (let k = 0; k < n; k++) { const a = k / n * 6.283, x = b.cx + Math.cos(a) * (b.r + 5), y = b.cy + Math.sin(a) * (b.r + 5); if (okAt(x, y)) LAMPS.push({ x, y, tall: true, warm: 1 }); } }
+  for (const b of BUILDS) { if (!TB && !b.big) continue;   // (elsewhere only the clubhouses and big buildings get lights: the houses stay dark)
+    const n = Math.min(3, Math.max(2, Math.round(b.r / 8))); for (let k = 0; k < n; k++) { const a = k / n * 6.283, x = b.cx + Math.cos(a) * (b.r + 5), y = b.cy + Math.sin(a) * (b.r + 5); if (okAt(x, y)) LAMPS.push({ x, y, tall: true, warm: 1 }); } }
   if (PRAC_MAT) { const m = PRAC_MAT, ca = Math.cos(m.a), sa = Math.sin(m.a); for (const o of [-24, -8, 8, 24]) LAMPS.push({ x: m.cx - ca * 6 - sa * o, y: m.cy - sa * 6 + ca * o, flood: true }); } }
-if (NIGHT && !TB) { const okAt = (x, y) => { const s = surfAt(x, y); return s !== 'fairway' && s !== 'green' && s !== 'tee' && s !== 'water' && s !== 'sand' && s !== 'fringe' && !inBuilding(x, y, 3) && !(CART.segs.length && cartDist(x, y) < 3) && !(AUP.map.size && auPathDist(x, y) < 3); };
+if (STAD) { const okAt = (x, y) => { const s = surfAt(x, y); return s !== 'fairway' && s !== 'green' && s !== 'tee' && s !== 'water' && s !== 'sand' && s !== 'fringe' && !inBuilding(x, y, 3) && !(CART.segs.length && cartDist(x, y) < 3) && !(AUP.map.size && auPathDist(x, y) < 3); };
   const put = (x, y, ax, ay) => { for (const k of [1, 1.25, 1.55, 0.8]) { const px = ax + (x - ax) * k, py = ay + (y - ay) * k; if (okAt(px, py) && !LAMPS.some(l => l.stad && Math.hypot(l.x - px, l.y - py) < 34)) { LAMPS.push({ x: px, y: py, flood: true, stad: true, ax, ay }); return; } } };
   for (const h of ALLH) { const t = h.teeBox || (h.teeBoxes && h.teeBoxes[0]), g = h.green; if (!t || !g) continue; const tx = t.cx, ty = t.cy, gx = g.x, gy = g.y, L = Math.hypot(gx - tx, gy - ty); if (L < 20) continue;
     const ux = (gx - tx) / L, uy = (gy - ty) / L, n = Math.max(1, Math.round(L / 65));
@@ -3811,7 +3812,7 @@ void main() { float c = cos(iR), s = sin(iR); bool trunk = aK.x < 0.5;
   bool flower = aK.x > 1.5; vec3 n0 = trunk ? aN : vec3(aN.xy / iS.y, aN.z / iS.x); vec3 n = normalize(vec3(n0.x * c - n0.y * s, n0.x * s + n0.y * c, n0.z));
   gl_Position = place(iP.xy + xy, iP.z + aP.z * iS.x); vW = vec3(iP.xy + xy, iP.z + aP.z * iS.x) + vec3(iP.x * 0.37, 0., 0.); vLeaf = trunk ? 0. : flower ? 2. : 1.;
   float nd = dot(n, SUN), up = n.z * 0.5 + 0.5, hv = fract(sin(dot(iP.xy, vec2(12.9898, 78.233))) * 43758.5), hv2 = fract(hv * 7.31);
-  vec3 sky = ${STAD ? 'vec3(0.012, 0.016, 0.03)' : NIGHT ? 'vec3(0.14, 0.19, 0.33)' : 'vec3(0.46, 0.54, 0.74)'} * (0.62 + 0.5 * up) * ${ENVC.tsky.toFixed(2)}, sunC = ${STAD ? 'vec3(0.02, 0.025, 0.04)' : NIGHT ? 'vec3(0.46, 0.55, 0.76)' : 'vec3(1.18, 1.07, 0.88)'} * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')});   // (Turtle Bay: moonlight)
+  vec3 sky = ${STAD ? 'vec3(0.012, 0.016, 0.03)' : NIGHT ? (TB ? 'vec3(0.14, 0.19, 0.33)' : 'vec3(0.11, 0.15, 0.26)') : 'vec3(0.46, 0.54, 0.74)'} * (0.62 + 0.5 * up) * ${ENVC.tsky.toFixed(2)}, sunC = ${STAD ? 'vec3(0.02, 0.025, 0.04)' : NIGHT ? (TB ? 'vec3(0.46, 0.55, 0.76)' : 'vec3(0.36, 0.43, 0.6)') : 'vec3(1.18, 1.07, 0.88)'} * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')});   // (Turtle Bay: moonlight)
   vec3 col;
   if (trunk) { float lam = max(0., nd); col = iBark * (sky * 0.8 + sunC * lam * 0.75) * (0.62 + 0.38 * smoothstep(0., 0.25, aP.z)); }
   else { float wrap = clamp((nd + 0.4) / 1.4, 0., 1.); wrap *= wrap;
@@ -3855,7 +3856,7 @@ void main() { float H = vI.x, R = vI.y, tr = vI.z, cz = vZ.x * H, vz = vZ.y * H,
   float a = max(crown * 0.9, trunk * 0.85); if (a < 0.01) discard; frag = vec4(a); }`;
   const VS_B = HEAD + `in vec3 aP; in vec3 aN; in vec3 aC; out vec3 vCol; out float vTone;
 void main() { gl_Position = place(aP.xy, aP.z); float lam = max(0., dot(aN, SUN));
-  vCol = mix(aC * ${STAD ? '(vec3(0.02, 0.025, 0.045) + vec3(1.0, 1.04, 0.96) * 1.1 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.) * (0.55 + 0.45 * max(aN.z, 0.)))' : NIGHT ? '(vec3(0.15, 0.2, 0.34) + vec3(0.44, 0.53, 0.74) * lam + vec3(1.3, 0.92, 0.52) * 2.0 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.))' : `(vec3(0.46, 0.54, 0.74) * ${ENVC.tsky.toFixed(2)} * (0.34 + 0.5 * max(aN.z, 0.)) + vec3(1.18, 1.07, 0.88) * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')}) * lam * 0.95)`   /* (Rhodes: the side away from the sun much darker) */}, ${SKY_H}, smoothstep(1., 5., gl_Position.w - 1.)); vTone = 0.; }`;
+  vCol = mix(aC * ${STAD ? '(vec3(0.02, 0.025, 0.045) + vec3(1.0, 1.04, 0.96) * 1.1 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.) * (0.55 + 0.45 * max(aN.z, 0.)))' : NIGHT ? (TB ? '' : '0.7 * ') + '(vec3(0.15, 0.2, 0.34) + vec3(0.44, 0.53, 0.74) * lam + vec3(1.3, 0.92, 0.52) * 2.0 * pow(textureLod(uLp, (aP.xy - uLpB.xy) / uLpB.zw, 0.).r, 2.))' : `(vec3(0.46, 0.54, 0.74) * ${ENVC.tsky.toFixed(2)} * (0.34 + 0.5 * max(aN.z, 0.)) + vec3(1.18, 1.07, 0.88) * vec3(${ENVC.tsunC.map(v => (v * ENVC.tsun).toFixed(3)).join(', ')}) * lam * 0.95)`   /* (Rhodes: the side away from the sun much darker) */}, ${SKY_H}, smoothstep(1., 5., gl_Position.w - 1.)); vTone = 0.; }`;
   const mk = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
   const FS_T = `#version 300 es
@@ -4428,9 +4429,9 @@ vec3 farL(vec3 c, vec2 w) { bool wat = c.b > c.g + 0.03;
     ${ENVC.lit} amb *= ${ENVC.amb};
     ${NIGHT ? `// night: the moon's cool light and the dark blue of the night sky in the shade; the lamps' warm pools on top, and their
     // light shimmering in long streaks on the water toward you
-    vec3 alb = col; col *= ${STAD ? 'vec3(0.022, 0.028, 0.05)' : 'mix(vec3(0.15, 0.2, 0.34), vec3(0.44, 0.53, 0.74), min(lit, 1.))'};   // (stadium nights: almost no moon at all, the lights are the only light)   // (moonlight: enough to read the course, but the lamps are the main light)
+    vec3 alb = col; col *= ${STAD ? 'vec3(0.022, 0.028, 0.05)' : 'mix(vec3(0.15, 0.2, 0.34), vec3(0.44, 0.53, 0.74), min(lit, 1.))' + (TB ? '' : ' * 0.72')};   // (other courses' daytime grass is brighter than Luna Bay's, so their moonlight is dimmed to match)   // (stadium nights: almost no moon at all, the lights are the only light)   // (moonlight: enough to read the course, but the lamps are the main light)
     vec2 L2 = texture(uLp, (w - uLpB.xy) / uLpB.zw).rg; L2 *= L2;
-    col += alb * ${STAD ? 'vec3(1.0, 1.05, 0.95) * min(L2.x, 1.) * 1.25' : 'vec3(1.3, 0.92, 0.52) * (L2.x * 2.3 + L2.y * 1.0)'};   // (the lamps: soft and small)
+    col += alb * ${STAD ? 'vec3(1.0, 1.05, 0.95) * min(L2.x, 1.) * 1.25' : 'vec3(1.3, 0.92, 0.52) * (L2.x * 2.3 + L2.y * 1.0)' + (TB ? '' : ' * 0.5')};   // (the lamps: soft and small)
     if (dW > 0.) { vec2 up = vec2(sin(uRot), cos(uRot)); float rf = 0.;
       for (int k = 1; k <= 8; k++) { vec2 q = w + up * (float(k) * 2.6); float v = texture(uLp, (q - uLpB.xy) / uLpB.zw).r; rf += v * v * (1. - float(k) / 9.); }
       float sh = smoothstep(0.35, 0.8, vn(vec2(w.x * 1.6 + uTime * 0.4, w.y * 0.5 - uTime * 0.3) + 7.) * 0.6 + vn(vec2(w.x * 4.5, w.y * 1.2 + uTime * 0.9)) * 0.4);
@@ -8854,12 +8855,19 @@ function storeSaved() { try { localStorage.setItem(SAVED_KEY, JSON.stringify(sav
   if (savedDoc) savedDoc.set({ list: savedCards, t: Date.now() }).catch(() => {}); }
 const cardTotals = c => { let tot = 0, par = 0, n = 0; HOLES.forEach((h, i) => { const x = c.holes[i]; if (x) { tot += x.s; par += h.par; n++; } }); return { tot, par, n }; };
 function coopCardOthers() { if (!COOP.code) return []; return [...COOP.others.values()].filter(o => o.course === CUR_ID() && o.card && o.card.some(v => v != null)).map(o => ({ name: String(o.name || 'Player'), tees: o.tees || '', card: o.card.slice() })).slice(0, 5); }
-function saveCurrentCard(quiet) { if (cardEmpty(card)) { if (!quiet) toast('Nothing on the card to save yet'); return false; }
+// (Dec 30, Rhodes) each kept card remembers the round's conditions: the tees, the pins, the wind's strength, the time of
+// day and sky, and (once the round is finished) the clock time it finished
+function roundCond(fin) { return { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind, pin: card.pin || PIN, tee: (TEE_LABEL || '').replace(/ · $/, ''), ...(fin ? { fin: Date.now() } : {}) }; }
+function roundInfo(c) { const k = c && c.cond; if (!k) return ''; const tod = { dawn: 'Dawn', morning: 'Morning', midday: 'Midday', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' }[k.tod] || '';
+  const fin = k.fin ? new Date(k.fin).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  return [c.tees ? '' : k.tee, k.pin ? 'Pin set ' + k.pin : '', 'Wind ' + (k.wind === 0 ? 'calm' : Math.round((k.wind == null ? 1 : k.wind) * 100) + '%'), tod ? tod + (k.sky === 'cloudy' ? ', cloudy' : '') : '', fin ? 'Finished ' + fin : ''].filter(Boolean).join(' · '); }
+function saveCurrentCard(quiet, fin) { if (cardEmpty(card)) { if (!quiet) toast('Nothing on the card to save yet'); return false; }
   const snap = JSON.stringify(card.holes), same = savedCards.find(c => card.rid && c.rid === card.rid);
+  if (fin && same && !(same.cond && same.cond.fin)) { same.cond = roundCond(true); storeSaved(); }
   if (same ? JSON.stringify(same.holes) === snap : savedCards.length && JSON.stringify(savedCards[0].holes) === snap) { if (!quiet) toast('Already in Score cards'); return false; }
   // (one entry per round: keeping it again, or the round finishing, brings that entry up to date instead of adding another)
-  if (same) { same.holes = JSON.parse(snap); same.t = Date.now(); same.player = PLAYER; const ot = coopCardOthers(); if (ot.length) same.others = ot; }
-  else savedCards.unshift({ id: Date.now().toString(36), rid: card.rid, t: Date.now(), course: CUR_ID(), tees: PG ? PG_TEE : undefined, player: PLAYER, holes: JSON.parse(snap), ...(coopCardOthers().length ? { others: coopCardOthers() } : {}) });
+  if (same) { same.holes = JSON.parse(snap); same.t = Date.now(); same.player = PLAYER; same.cond = { ...roundCond(fin), ...(!fin && same.cond && same.cond.fin ? { fin: same.cond.fin } : {}) }; const ot = coopCardOthers(); if (ot.length) same.others = ot; }
+  else savedCards.unshift({ id: Date.now().toString(36), rid: card.rid, t: Date.now(), course: CUR_ID(), tees: PG ? PG_TEE : undefined, player: PLAYER, cond: roundCond(fin), holes: JSON.parse(snap), ...(coopCardOthers().length ? { others: coopCardOthers() } : {}) });
   if (savedCards.length > 200) savedCards.length = 200;
   storeSaved(); if (!quiet) toast('Kept in Score cards'); return true; }
 try { const c = JSON.parse(localStorage.getItem(CARD_KEY) || 'null'); if (c && Array.isArray(c.holes) && c.holes.length === HOLES.length) card = c; } catch (e) {}
@@ -8972,7 +8980,7 @@ function pickConditions(cb) { let el = document.getElementById('envPick'); if (!
     if (b.dataset.tod) { E.tod = b.dataset.tod; draw(); return; } if (b.dataset.sky) { E.sky = b.dataset.sky; draw(); return; }
     if (b.classList.contains('tpOk')) { el.classList.remove('show'); try { localStorage.setItem('golf.env.' + COURSE_ID, JSON.stringify(E)); } catch (x) {}
       const re = E.tod !== ENV.tod || E.sky !== ENV.sky; ENV.wind = E.wind; cb(re); } }; }
-function showFinal(nm, sc) { saveCurrentCard(true); cardFinal = { nm, sc, n: HOLE().n, par: HOLE().par };   // (a finished round goes into Score cards by itself)
+function showFinal(nm, sc) { card.finT = card.finT || Date.now(); saveCurrentCard(true, true); cardFinal = { nm, sc, n: HOLE().n, par: HOLE().par };   // (a finished round goes into Score cards by itself)
   cardSel = S.hole; drawCard(); $('#card').classList.add('show', 'final'); }
 function finalBanner() { if (!cardFinal) return '';
   let tot = 0, par = 0, played = 0; const cnt = { e: 0, b: 0, p: 0, o: 0, d: 0 };
@@ -8981,6 +8989,7 @@ function finalBanner() { if (!cardFinal) return '';
   const missed = HOLES.length - played;
   return `<div class="fin"><div class="fk">Round complete</div><div class="fs"><b>${tot}</b><span class="fp ${tot - par < 0 ? 'u' : tot - par > 0 ? 'o' : ''}">${toPar(tot - par)}</span></div>
     <div class="fl">${COURSE_NAME} · ${played} hole${played === 1 ? '' : 's'}${missed ? ` (${missed} not finished)` : ''}</div>${bits ? `<div class="fl">${bits}</div>` : ''}
+    <div class="fl">${roundInfo({ cond: (savedCards.find(c => card.rid && c.rid === card.rid) || {}).cond || roundCond(true) })}</div>
     <div class="fl">Last hole: ${cardFinal.nm} on ${cardFinal.n}</div><button id="finReplay">▶ Watch the last shot</button></div>`; }
 function drawCard() {
   cardView = 'card'; const el = $('#cardIn'); if (cardSel == null) cardSel = S.hole;
@@ -9034,7 +9043,7 @@ function drawSavedList() { cardView = 'list'; const el = $('#cardIn');
 function drawSavedCard(i) { cardView = 'saved'; const c = savedCards[i]; if (!c) return drawSavedList(); const el = $('#cardIn'), t = cardTotals(c);
   const parAll = HOLES.reduce((a, h) => a + h.par, 0), ydsAll = HOLES.reduce((a, h) => a + h.yds, 0);
   const mark = (sc, p) => { if (sc == null) return ''; const d = sc - p; return d <= -2 ? 'eag' : d === -1 ? 'bir' : d === 1 ? 'bog' : d >= 2 ? 'dbl' : ''; };
-  el.innerHTML = `<div class="paper"><div class="ctop"><div class="cname">${COURSE_NAME}</div><div class="csub">${cardDate(c.t)} · ${c.tees && PG_TEES[c.tees] ? PG_TEES[c.tees].name + ' tees · ' : ''}Par ${parAll}</div></div>
+  el.innerHTML = `<div class="paper"><div class="ctop"><div class="cname">${COURSE_NAME}</div><div class="csub">${cardDate(c.t)} · ${c.tees && PG_TEES[c.tees] ? PG_TEES[c.tees].name + ' tees · ' : ''}Par ${parAll}</div>${roundInfo(c) ? `<div class="csub">${roundInfo(c)}</div>` : ''}</div>
     ${cardGrid(k => c.holes[k] ? c.holes[k].s : null, () => false, () => false, true)}
     <div class="tot">Total <b>${t.tot}</b> · <b>${toPar(t.tot - t.par)}</b>${t.n < HOLES.length ? ' through ' + t.n : ''}</div>
     <div class="signs"><span>Attested</span><span>Player · ${escH(c.player || PLAYER)}</span></div></div>
@@ -10305,12 +10314,12 @@ glc.addEventListener('webglcontextrestored', () => { try { const t = +localStora
   // the dark cover from the first moment of loading fades away once the menu (or the course) is ready under it
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
 addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} });
-window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ get SWING_SK() { return SWING_SK; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
+window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 30 04:30 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 30 06:20 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10323,10 +10332,10 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Dec 30 04:30 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Dec 30 06:20 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Dec 30 04:30 PM';
+{ const mine = 'Dec 30 06:20 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
