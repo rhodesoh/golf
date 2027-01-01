@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 11:35 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 11:46 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -5031,7 +5031,12 @@ function defaultTarget() {
 function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'tee') return; const c = CLUBS[S.clubIdx];
   if (!c || c.kind === 'putter') { S.clubManual = false; updateLock(); S.clubIdx = -1; autoClub(); if (!CLUBS[S.clubIdx] || CLUBS[S.clubIdx].kind === 'putter') { const k = CLUBS.findIndex(q => q.kind === 'wood'); setClub(k < 0 ? 0 : k); } return; }
   if (!S.teeManual && c.kind === 'wood' && !S.tee) { S.tee = c.id === 'D' ? 'long' : 'short'; updateClubUI(); requestProj(false); try { drawSwing(); } catch (e) {} } } catch (e) {} }
-function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
+// (Dec 31, Rhodes: the ball vanished after a shot and the swing pad never came back) any error in the game now shows
+// on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
+function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
+    let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Dec 31 11:46 PM · ' + m; } catch (x) {} }
+function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
     try { S.mode = 'address'; S.swing = null; $('#dock').classList.remove('hide'); if (!S.target || !isFinite(S.target.x)) defaultTarget(); if (!CLUBS[S.clubIdx]) S.clubIdx = 0; } catch (x) {}
@@ -5218,7 +5223,7 @@ function audioUnlock() {
   applyVol();
   MUSIC.bless(); if (!audioUnlock.m) { audioUnlock.m = 1; MUSIC.load().then(() => MUSIC.start()); } else MUSIC.start();
   if (AC.state === 'running') SFX.loaded = true; if (audioUnlock.f) return; audioUnlock.f = 1;   // (the sound files are fetched once, not on every tap)
-  for (const n of ['driver', 'pure', 'iron', 'chip', 'putt', 'land', 'bunker', 'birds', 'waves'])
+  for (const n of ['driver', 'pure', 'iron', 'chip', 'putt', 'land', 'bunker', 'birds', 'waves', 'sock'])
     fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(buf => { SFX.buf[n] = buf; if (n === 'birds') startBirds(); if (n === 'waves') startWaves(); }).catch(() => {});
 }
 // (Dec 31, Rhodes: "it takes about 5 minutes sometimes for any sound to happen") iPhone only lets a page start its
@@ -5589,7 +5594,7 @@ function hit(shot) {
     clubManual: S.clubManual, want: S.want, card: JSON.stringify(card.holes[S.hole] || null), divN: (S.divots || []).length,
     aimSet: S.aimSet, pinIn: S.pinIn, cam: { x: cam.x, y: cam.y, z: cam.z, rot: cam.rot }, userZ: S.userZ ? { ...S.userZ } : null };
   S.prev = { x: S.ball.x, y: S.ball.y }; if (!S.practice) { cardStroke(1); if (!S.hs || S.hs.hole !== S.hole) S.hs = { hole: S.hole, n: 0, fromTee: false }; S.hs.n++; S.hs.fromTee = !!S.tee && S.hs.n === 1 && (card.holes[S.hole] || {}).s === 1; }   // practice shots don't count
-  try { coopShot(res); } catch (e) { logErr('sharing the shot', e); }   // (sharing your shot with the lobby can never stop the shot itself)
+  try { coopShot(res); } catch (e) { logErr('sharing the shot', e); showErr('sharing the shot', e); }   // (sharing your shot with the lobby can never stop the shot itself)
   if (RANGE_ON()) { rangeLaunch(res, club, sh); return; }   // the range: the ball goes, you stay at the mat ready for the next
   // camera zoom that fits this shot, whatever zoom you were at when you hit
   const span = Math.max(club.kind === 'putter' ? 1 : 3, Math.hypot(res.rest.x - S.ball.x, res.rest.y - S.ball.y));
@@ -5887,7 +5892,7 @@ function finishFlight() {
     if (r.lost) sound('splash'); else if (r.holed) { sound('cup'); cupFX(r.holed); }
     if (!r.lost && !r.holed) { (S.ghosts = S.ghosts || []).push({ x: r.rest.x, y: r.rest.y }); if (S.ghosts.length > 5) S.ghosts.shift(); }   // keep the last five where they stopped
     S.mode = 'wait'; S.ball = { x: r.rest.x, y: r.rest.y }; setTimeout(() => { if (S.practice && S.mode === 'wait' && !S.flight) redoShot(true); }, r.holed ? 1800 : 1600); return; }
-  try { if (!S.practice) statShot(f, r); } catch (e) {}
+  try { if (!S.practice) statShot(f, r); } catch (e) { showErr('stats', e); }
   if (r.lost) {
     if (S.lastStrike && S.lastStrike.res === r) showReview(true);
     sound('splash');
@@ -6712,7 +6717,8 @@ const STAKE = (() => { const h = Math.round(1 * HZ * ART), P = pixCanvas(3, h), 
 function drawStake(k) { blit(STAKE, k.x, k.y, 0); }
 // a bridge: its shadow on the water, the deck's edge, a grey concrete deck with joints, and pale railings with posts every 2 m (as in the aerial pictures)
 // "What a Sock!": a big gold shout across the screen for a shot carried more than 320 yards
-function sock() { const el = document.createElement('div'); el.textContent = 'What a Sock!';
+// (Dec 31, Rhodes: swapped) the big shout for a carry over 320 yards now says "Slammin' Sammy!", and it plays his cheer
+function sock() { playSfx('sock', 1); const el = document.createElement('div'); el.textContent = "Slammin' Sammy!";
   el.style.cssText = 'position:fixed;left:0;right:0;top:32%;z-index:120;text-align:center;pointer-events:none;font:italic 800 clamp(40px,11vw,74px) Fraunces,Georgia,serif;color:#ffd965;text-shadow:0 3px 0 #6b4a0c,0 0 24px rgba(255,200,80,.55),0 8px 24px rgba(0,0,0,.6);transform:scale(.6) rotate(-6deg);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s ease';
   document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'scale(1) rotate(-6deg)'; }));
   setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'scale(1.15) rotate(-6deg)'; setTimeout(() => el.remove(), 400); }, 2400); }
@@ -8460,7 +8466,7 @@ function shotWord(s, r, allG, perfect, final) {
       // the driver, also within 12 ft from 190+
       else if (!r.lost && C.kind !== 'putter' && ft1 <= (C.kind === 'wood' && yd0 >= 190 ? 12 : yd0 >= 120 ? 10 : yd0 >= 60 ? 5 : yd0 >= 30 ? 3 : -1)) word = 'Wizardry!';
       // (Rhodes, Dec 28) Slammin' Sammy: every stat green and the ball 300 yards or more down the hole, in play
-      else if (allG && C.kind !== 'putter' && !r.lost && Math.hypot(r.rest.x - from.x, r.rest.y - from.y) / YD >= 300 && surfAt(r.rest.x, r.rest.y) !== 'oob') word = "Slammin' Sammy!";
+      else if (allG && C.kind !== 'putter' && !r.lost && Math.hypot(r.rest.x - from.x, r.rest.y - from.y) / YD >= 300 && surfAt(r.rest.x, r.rest.y) !== 'oob') word = 'What a Sock!';   // (Dec 31: swapped with the big shout)
       else if (allG && Math.round((s.pct || 0) * 100) === 100 && sideYd <= 1.5) word = 'What a sock!';
       if (word && word !== 'Good shot!') gold = true; } }
   return [word, gold]; }
@@ -8574,6 +8580,7 @@ function showReview(final) {
   // that flies dead straight. Putts get no words at all unless they're impressive: a long one holed (20 ft or more) or a
   // long lag (40 ft or more) left within 3 ft. A short chip that ends close isn't anything special: the usual words.
   const [word, gold] = shotWord(s, r, allG, perfect, final);
+  if (word === 'What a Sock!' && !s.sockSnd && !(S.flight && S.flight.replay)) { s.sockSnd = true; playSfx('sock', 1); }   // (his cheer, once per shot)
   const RT = $('#revTxt'), key = s.t0 || s.pct + ':' + s.dphi, again = RT.dataset.k === String(key) && RT.dataset.w === String(word); RT.dataset.k = String(key); RT.dataset.w = String(word);
   // (Rhodes: just the words, a little bigger than the stats, no banner; and every stat flashes)
   RT.innerHTML = (word ? `<div class="gsT${gold ? ' st' : ''}">${word}</div>` : '') + rows.map(r => `<div class="r">${r.replace(/<span class="d">· /g, '<span class="d">')}</div>`).join('');
@@ -8681,7 +8688,7 @@ function psClear() { S.pswing = false; S._autoPs = false; const b = $('#bPractic
 // (it's also kept under Settings, with the build) instead of silently doing nothing.
 function logErr(where, e) { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 200); try { localStorage.setItem('golf.lastErr', m); } catch (x) {} return m; }
 function strike() { const hole = S.hole, before = JSON.stringify(card.holes[hole] || null), hs = S.hs ? { ...S.hs } : null;
-  try { strike0(); } catch (e) { const m = logErr('swing', e);
+  try { strike0(); } catch (e) { const m = logErr('swing', e); showErr('swing', e);
     if (!S.flight) { try { if (before === 'null') delete card.holes[hole]; else card.holes[hole] = JSON.parse(before); S.hs = hs; saveCard(); } catch (x) {} if (S.mode !== 'address') try { address(); } catch (x) {} S.swing = null; drawSwing(); updateHUD(); wake(); toast('That swing didn’t go through (' + (e && e.message || 'error') + '). Not counted: swing again.'); } } }
 function strike0() {
   const sw = S.swing, G = S.geo; if (!sw || sw.phase !== 'down') return;
@@ -9547,7 +9554,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   document.body.classList.remove('notTurn'); { const t = document.getElementById('turnTag'); if (t) t.classList.remove('show'); const r = document.getElementById('coopRoster'); if (r) r.classList.remove('show'); }
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Dec 31 11:35 PM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Dec 31 11:46 PM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9610,7 +9617,7 @@ function coopRoster() { let el = document.getElementById('coopRoster'); if (!COO
     const ld = coopLead(); sp.textContent = `Lobby ${COOP.code} · ${COOP.host ? (L.some(inGrp) ? "you're the host" : 'your own round') : (ld ? ld.name || 'Player' : 'your host') + "'s group"}${myT ? ' · you: ' + myT : ''}${L.length ? '' : ' · nobody else here yet'}`; el.appendChild(sp);
     document.body.classList.toggle('coopMember', !COOP.host); if (!COOP.host) { const r = $('#envRO'); if (r) r.textContent = coopCondText(); } }
   for (const o of L) { const sp = document.createElement('span'), dot = document.createElement('b'); dot.textContent = '● '; dot.style.color = o.col; sp.appendChild(dot); sp.style.color = '#fff'; const hn = HOLES[o.hole] ? HOLES[o.hole].n : '?', st = o.card && o.card[o.hole] != null ? o.card[o.hole] : 0;
-    if (o.bld !== 'Dec 31 11:35 PM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
+    if (o.bld !== 'Dec 31 11:46 PM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
     const tp = coopToPar(o); sp.append(`${o.name || 'Player'}${inGrp(o) ? (o.host ? ' (host)' : '') : ' · other group'}${tp ? ' ' + tp : ''}${o.tees && o.course === CUR_ID() ? ' · ' + o.tees : ''} · ` + (o.course !== CUR_ID() ? (COURSE_LABEL[o.course] || o.course) : o.range ? 'on the range' : `hole ${hn}${st ? ' · ' + st + (st === 1 ? ' stroke' : ' strokes') : ' · on the tee'}`)); el.appendChild(sp); }
   const t = document.getElementById('turnTag'), ref = t && t.classList.contains('show') ? t.getBoundingClientRect() : (($('#forPar') && getComputedStyle($('#forPar')).display !== 'none') ? $('#forPar') : $('#info')).getBoundingClientRect();
   el.style.top = Math.round(ref.bottom + 5) + 'px'; el.classList.add('show');
@@ -9699,7 +9706,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Dec 31 11:35 PM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Dec 31 11:46 PM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpTees">Change tees</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -10178,7 +10185,7 @@ for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', '
 // (Rhodes, Dec 29: after a shot the picture froze with no ball, no stats and no swing window.) The frame loop asked
 // for its next frame only at its very end, so one error anywhere in a frame stopped the game drawing for good. Now
 // the next frame is always asked for, an error is written down (Settings shows it), and the frame after carries on
-function frame(now) { requestAnimationFrame(frame); try { frame0(now); } catch (e) { frame.errs = (frame.errs || 0) + 1;
+function frame(now) { requestAnimationFrame(frame); try { frame0(now); } catch (e) { frame.errs = (frame.errs || 0) + 1; if (frame.errs === 1 || frame.errs % 600 === 0) showErr('frame (' + S.mode + ')', e);
     if (frame.errs < 4 || frame.errs % 300 === 0) try { localStorage.setItem('golf.lastErr', 'frame (' + S.mode + '): ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 200)); } catch (x) {} } }
 function frame0(now) { if (BEAMS) BEAMS();
   const dt = Math.min(0.05, (now - last) / 1000); last = now; liveYdPlace(now);
@@ -10527,13 +10534,14 @@ glc.addEventListener('webglcontextrestored', () => { try { const t = +localStora
   if (after === 'home') showHome(); else if (!skip) showMenu();
   // the dark cover from the first moment of loading fades away once the menu (or the course) is ready under it
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
-addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} });
+addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr('line ' + (e.lineno || '?'), e.error || e.message); });
+addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.name === 'NotAllowedError') return; if (r && r.stack && /game|index/.test(r.stack)) showErr('promise', r); });
 window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 11:35 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 11:46 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10546,10 +10554,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Dec 31 11:35 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Dec 31 11:46 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Dec 31 11:35 PM';
+{ const mine = 'Dec 31 11:46 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
