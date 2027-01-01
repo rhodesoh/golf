@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 10:20 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 10:48 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -309,7 +309,8 @@ body.clean .side{opacity:1}
 #revL{display:flex;flex-direction:row;gap:8px;justify-content:center;align-items:center}#revCv{width:100px;height:56px;border-radius:8px;background:#16301f}#revFace{width:100px;height:56px;border-radius:8px;background:#16301f}
 #coopRoster{position:fixed;left:50%;transform:translateX(-50%);z-index:8;display:none;gap:10px;padding:2px 10px;border-radius:999px;background:rgba(10,21,15,.65);font:italic 600 12px Fraunces,Georgia,serif;pointer-events:none;white-space:nowrap}#coopRoster.show{display:flex}
 body.notTurn #swingWrap,body.notTurn #dock .swing{opacity:.45}
-#turnTag{position:fixed;left:50%;transform:translateX(-50%);z-index:8;max-width:90vw;text-align:center;display:none;padding:3px 12px;border-radius:999px;background:rgba(10,21,15,.8);border:1px solid var(--line);font:italic 700 15px Fraunces,Georgia,serif;pointer-events:none}#turnTag.show{display:block}
+body.coopMember #cardEnv,body.coopMember #cardNew,body.coopMember .envHost,body.coopMember #home [data-k=env],body.coopMember #home [data-k=new],body.coopMember #holes .pinRow{display:none!important}.envMem{display:none}body.coopMember .envMem{display:block}
+#turnTag{pointer-events:auto;cursor:pointer;position:fixed;left:50%;transform:translateX(-50%);z-index:8;max-width:90vw;text-align:center;display:none;padding:3px 12px;border-radius:999px;background:rgba(10,21,15,.8);border:1px solid var(--line);font:italic 700 15px Fraunces,Georgia,serif;pointer-events:none}#turnTag.show{display:block}
 #menu .mc .mcWho{display:grid;gap:1px;margin-bottom:2px}#menu .mc .mcWho i{font:italic 700 13px Fraunces,Georgia,serif;text-shadow:0 1px 2px rgba(0,0,0,.9)}
 #coop{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(4,10,6,.6)}#coop.show{display:grid}
 #coop .cpIn{width:min(92vw,400px);display:grid;gap:12px;padding:18px;border-radius:18px;background:#0f1d14;border:1.5px solid var(--line);color:#efe7d4;font:500 15px Fraunces,Georgia,serif}
@@ -507,7 +508,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
   <label><span>Effects</span><input type="range" id="vol_fx" min="0" max="100"></label>
   <label><span>Waves</span><input type="range" id="vol_waves" min="0" max="100"></label>
   <h4>Stats <small>scoring, fairways, greens, putts and drives on this course</small><span class="lay"><button id="bStats">Show</button></span></h4>
-  <h4>Conditions <small>time of day, sky and wind, changed mid-round; you stay where you are</small><span class="lay"><button id="bEnvMid">Change</button></span></h4>
+  <h4 class="envHost">Conditions <small>time of day, sky and wind, changed mid-round; you stay where you are</small><span class="lay"><button id="bEnvMid">Change</button></span></h4><h4 class="envMem">Conditions <small id="envRO"></small></h4>
   <h4>Play together <small>a round or the range, each on your own phone</small><span class="lay"><button id="bCoop">Open</button></span></h4>
   <h4>Saved replays <small>shots you kept</small><span class="lay"><button id="bReps">Watch</button></span></h4>
   <h4>Difficulty <small>Scratch: no shot projections, aim up to 300 yd, you pick the club</small><span class="lay"><button id="dfStd">Standard</button><button id="dfScr">Scratch</button></span></h4>
@@ -8890,7 +8891,7 @@ try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); if (Array.i
 function storeSaved() { try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedCards)); } catch (e) {}
   if (savedDoc) savedDoc.set({ list: savedCards, t: Date.now() }).catch(() => {}); }
 const cardTotals = c => { let tot = 0, par = 0, n = 0; HOLES.forEach((h, i) => { const x = c.holes[i]; if (x) { tot += x.s; par += h.par; n++; } }); return { tot, par, n }; };
-function coopCardOthers() { if (!COOP.code) return []; return [...COOP.others.values()].filter(o => o.course === CUR_ID() && o.card && o.card.some(v => v != null)).map(o => ({ name: String(o.name || 'Player'), tees: o.tees || '', card: o.card.slice() })).slice(0, 5); }
+function coopCardOthers() { if (!COOP.code) return []; return [...COOP.others.values()].filter(o => inGrp(o) && o.card && o.card.some(v => v != null)).map(o => ({ name: String(o.name || 'Player'), tees: o.tees || '', card: o.card.slice() })).slice(0, 5); }
 // (Dec 30, Rhodes) each kept card remembers the round's conditions: the tees, the pins, the wind's strength, the time of
 // day and sky, and (once the round is finished) the clock time it finished
 function roundCond(fin) { let mph = null; try { mph = Math.round(roundWind(false).mph * ENV.wind); } catch (e) {} return { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind, mph, pin: card.pin || PIN, tee: (TEE_LABEL || '').replace(/ · $/, ''), ...(fin ? { fin: Date.now() } : {}) }; }
@@ -9024,8 +9025,8 @@ function cardGrid(val, isSel, isLive, ro) { const segs = cardSegs(), sum = (a, b
       <tr class="ry"><th>Yards</th>${ix.map(i => `<td>${HOLES[i].yds}</td>`).join('')}${cell((a, b) => sum(a, b, i => HOLES[i].yds), sum(0, HOLES.length, i => HOLES[i].yds))}</tr>
       <tr class="rp"><th>Par</th>${ix.map(i => `<td>${HOLES[i].par}</td>`).join('')}${cell((a, b) => sum(a, b, i => HOLES[i].par), sum(0, HOLES.length, i => HOLES[i].par))}</tr>
       ${HOLES[0].hcp ? `<tr class="rx"><th>Hcp</th>${ix.map(i => `<td>${HOLES[i].hcp}</td>`).join('')}<td class="sum"></td>${tot ? '<td class="sum"></td>' : ''}</tr>` : ''}
-      <tr class="rs"><th${ro || !COOP.code ? '' : ' style="color:#9fe08a"'}>${ro ? 'Score' : escH(String(PLAYER).slice(0, 9))}</th>${ix.map(i => { const v = val(i); return `<td class="box ${isSel(i) ? 'sel' : ''}"${ro ? '' : ` data-i="${i}"`}><span class="${scoreMark(v, HOLES[i].par)}${isLive(i) ? ' live' : ''}">${v == null ? '' : v}</span></td>`; }).join('')}${cell((a, b) => sum(a, b, val), sum(0, HOLES.length, val))}</tr>
-      ${ro || !COOP.code ? '' : [...COOP.others.values()].map(o => { const v = k => o.card && o.card[k] != null ? o.card[k] : null; return `<tr class="rs ro"><th style="color:#fff"><b style="color:${o.col}">●</b>${escH(String(o.name || 'Player').slice(0, 9))}${o.tees ? `<small style="display:block;font-size:9px;opacity:.8">${escH(o.tees)}</small>` : ''}</th>${ix.map(k => `<td class="box"><span class="${scoreMark(v(k), HOLES[k].par)}">${v(k) == null ? '' : v(k)}</span></td>`).join('')}<td class="sum">${sum(a, b, v) || ''}</td>${tot ? `<td class="sum">${sum(0, HOLES.length, v) || ''}</td>` : ''}</tr>`; }).join('')}
+      <tr class="rs"><th${ro || !COOP.code ? '' : ' style="color:#9fe08a"'}>${ro ? 'Score' : escH(String(PLAYER).slice(0, 9))}${!ro && COOP.code && PG_TEES && PG_TEES[PG_TEE] ? `<small style="display:block;font-size:9px;opacity:.8">${escH(PG_TEES[PG_TEE].name)}</small>` : ''}</th>${ix.map(i => { const v = val(i); return `<td class="box ${isSel(i) ? 'sel' : ''}"${ro ? '' : ` data-i="${i}"`}><span class="${scoreMark(v, HOLES[i].par)}${isLive(i) ? ' live' : ''}">${v == null ? '' : v}</span></td>`; }).join('')}${cell((a, b) => sum(a, b, val), sum(0, HOLES.length, val))}</tr>
+      ${ro || !COOP.code ? '' : [...COOP.others.values()].filter(inGrp).map(o => { const v = k => o.card && o.card[k] != null ? o.card[k] : null; return `<tr class="rs ro"><th style="color:#fff"><b style="color:${o.col}">●</b>${escH(String(o.name || 'Player').slice(0, 9))}${o.tees ? `<small style="display:block;font-size:9px;opacity:.8">${escH(o.tees)}</small>` : ''}</th>${ix.map(k => `<td class="box"><span class="${scoreMark(v(k), HOLES[k].par)}">${v(k) == null ? '' : v(k)}</span></td>`).join('')}<td class="sum">${sum(a, b, v) || ''}</td>${tot ? `<td class="sum">${sum(0, HOLES.length, v) || ''}</td>` : ''}</tr>`; }).join('')}
     </tbody></table>`; }).join(''); }
 let TEE_LABEL = PG ? PG_TEES[PG_TEE].name + ' tees · ' : '';
 // The round is over (the last hole holed): the scorecard comes up with a banner across the top saying so, your total
@@ -9054,7 +9055,9 @@ function reloadFor(what) { let sp = null; try { if (S.station == null && (S.mode
   Promise.all(jobs.map(j => j.catch(() => {}))).then(() => setTimeout(go, 150)); setTimeout(go, 3000); }
 // (Dec 28) The conditions, right after the tees: time of day, clear or cloudy, and the wind's strength. Kept per course.
 // A new time or sky reloads the course (its light and shadows are set up when it loads); the wind changes right away.
-function pickConditions(cb) { let el = document.getElementById('envPick'); if (!el) { el = document.createElement('div'); el.id = 'envPick'; el.className = 'envPick'; document.body.appendChild(el); }
+function coopCondText() { const w = WIND_BASE && !WIND_BASE.calm ? Math.round(WIND_BASE.mph) + ' mph' : 'calm'; const tod = { dawn: 'Dawn', morning: 'Morning', midday: 'Midday', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' }[ENV.tod] || '';
+  const h = coopLead(); return `${tod}${ENV.sky === 'cloudy' ? ', cloudy' : ''} · wind ${w} · pin ${PIN} · set by ${h ? h.name || 'your host' : 'your host'}`; }
+function pickConditions(cb) { if (COOP.code && !COOP.host) { toast(coopCondText()); return; } let el = document.getElementById('envPick'); if (!el) { el = document.createElement('div'); el.id = 'envPick'; el.className = 'envPick'; document.body.appendChild(el); }
   const E = { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind };
   const TODS = TB ? [['night', 'Night']] : [['dawn', 'Dawn'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']];
   const draw = () => { el.innerHTML = `<div class="tpIn"><div class="tpT">${COURSE_NAME}</div><div class="tpS">${COOP.code && !COOP.host ? "Playing together: the host sets the time of day, sky and wind for everyone. Your tees are your own." : "Conditions for the round"}</div>
@@ -9151,7 +9154,7 @@ function cardCanvas(c, t) { const OT = (c.others || []).slice(0, 5), Wc = 1100, 
   g.fillStyle = '#132219'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#1d3324'; g.fillRect(16, 16, Wc - 32, Hc - 32);
   g.strokeStyle = 'rgba(217,180,90,.55)'; g.lineWidth = 2; g.strokeRect(24, 24, Wc - 48, Hc - 48);
   g.fillStyle = '#d9b45a'; g.font = `italic 800 44px ${F}`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(COURSE_NAME, 52, 86);
-  g.fillStyle = '#a9a08a'; g.font = `italic 500 22px ${F}`; g.textAlign = 'right'; { const tn = PG ? PG_TEES[c.tees || PG_TEE].name + ' tees · ' : ''; g.fillText(`${tn}${cardDate(t)} · Striped Golf`, Wc - 52, 84); }
+  g.fillStyle = '#a9a08a'; g.font = `italic 500 22px ${F}`; g.textAlign = 'right'; { const tn = PG && !OT.length ? PG_TEES[c.tees || PG_TEE].name + ' tees · ' : ''; g.fillText(`${tn}${cardDate(t)} · Striped Golf`, Wc - 52, 84); }
   g.fillStyle = '#d9b45a'; g.fillRect(52, 102, Wc - 104, 3);
   const segs = cardSegs(), multi = segs.length > 1, x0 = 52, labW = 110, maxCols = Math.max(...segs.map(([a, b], si) => b - a + 1 + (multi && si === segs.length - 1 ? 1 : 0))), cw = (Wc - 104 - labW) / maxCols;
   const sumOf = (a, b, f) => { let s = 0; for (let i = a; i < b; i++) s += +f(i) || 0; return s; }, scoreOf = i => c.holes[i] ? c.holes[i].s : '';
@@ -9162,7 +9165,9 @@ function cardCanvas(c, t) { const OT = (c.others || []).slice(0, 5), Wc = 1100, 
     for (const o of OT) { const sc = k => o.card[k] == null ? '' : o.card[k]; rows.push([o.name.slice(0, 9), ix.map(sc), extra(sc).map(v => v || '')]); }
     rows.forEach((row, ri) => { const H0 = rh[ri];
       g.fillStyle = ri === 0 ? '#2f5a32' : ri >= 3 ? '#24402c' : '#1d3324'; g.fillRect(x0 + labW, y, cw * cols, H0); g.fillStyle = '#16281c'; g.fillRect(x0, y, labW, H0); g.fillRect(x0 + labW + cw * ix.length, y, cw * (cols - ix.length), H0);
-      g.fillStyle = ri === 3 && OT.length ? '#9fe08a' : ri > 3 ? '#fff' : '#c9bfa6'; g.font = `italic 600 20px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(ri === 3 && OT.length ? String(c.player || PLAYER).slice(0, 9) : row[0], x0 + 12, y + H0 / 2);
+      g.fillStyle = ri === 3 && OT.length ? '#9fe08a' : ri > 3 ? '#fff' : '#c9bfa6'; g.font = `italic 600 20px ${F}`; g.textAlign = 'left'; g.textBaseline = 'middle'; { const tee = ri === 3 && OT.length ? (c.myTees || (PG_TEES && PG_TEES[c.tees || PG_TEE] ? PG_TEES[c.tees || PG_TEE].name : '')) : ri > 3 ? OT[ri - 4].tees || '' : '';   // (Dec 31: each player's tees under their name)
+        g.fillText(ri === 3 && OT.length ? String(c.player || PLAYER).slice(0, 9) : row[0], x0 + 12, y + H0 / 2 - (tee ? 9 : 0));
+        if (tee) { g.font = `italic 500 14px ${F}`; g.fillStyle = '#a9a08a'; g.fillText(tee + ' tees', x0 + 12, y + H0 / 2 + 13); } }
       [...row[1], ...row[2]].forEach((v, ci) => { const cx = x0 + labW + cw * (ci + 0.5), cy = y + H0 / 2; g.textAlign = 'center';
         g.fillStyle = ri === 1 ? '#a9a08a' : ri === 2 ? '#9fd07a' : '#efe7d4'; g.font = `${ri >= 3 ? 700 : ri === 1 ? 500 : 800} ${ri === 3 ? 32 : ri > 3 ? 28 : ri === 1 ? 19 : 22}px ${F}`;
         g.fillText(String(v), cx, cy + 1);
@@ -9402,6 +9407,17 @@ function newRoundHere() {
 // them, and the scorecard has a row for every player. The range works the same way (you see each other's drives).
 // Saved in the game's shared database under coop/<code>; each player writes only their own row.
 var COOP = { gen: 0, known: new Map(), ready: false, code: null, db: null, uid: null, others: new Map(), unsub: null, shot: null, last: '', anim: false, colors: ['#ff8a5c', '#6cc7ff', '#ffd45c', '#c58cff', '#7ef0a0', '#ff7ab8'] };
+// (Dec 31, Rhodes: "If another player joins, they should decide to join the host or the other group... we could have
+// two separate groups at once.") A lobby holds groups. Each group has a host (whoever leads it): the host sets the
+// time of day, sky, wind and pins and can start a new round; everyone in the group takes turns and shares one
+// scorecard (each player keeps only their own score on it). Joining a lobby, you choose a group or play on your own
+// (then you're the host of your own group). COOP.grp is the host you play with, or null when you lead.
+Object.defineProperty(COOP, 'host', { get() { return !!COOP.code && !COOP.grp; }, set() {} });
+COOP.grp = (() => { try { const v = localStorage.getItem('golf.coopGrp') || ''; const [c, id] = v.split(':'); return c && c === localStorage.getItem('golf.coop') && id ? id : null; } catch (e) { return null; } })();
+function coopSetGrp(id) { COOP.grp = id || null; COOP.grpSeen = Date.now(); try { if (id) localStorage.setItem('golf.coopGrp', COOP.code + ':' + id); else localStorage.removeItem('golf.coopGrp'); } catch (e) {} COOP.last = ''; coopPush(true); coopRefresh(); }
+const coopGid = () => COOP.grp || String(COOP.uid || 'me');
+const inGrp = o => !!o && o.course === CUR_ID() && String(o.grp || o.id) === String(coopGid());
+const coopLead = () => COOP.grp ? COOP.others.get(COOP.grp) || null : null;
 async function coopDb() { if (COOP.db && COOP.uid) return true; try { if (!window.claude || !window.claude.use) return false;
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return false; const id = await user.id(); if (!id) return false;
     COOP.db = db; COOP.uid = id; return true; } catch (e) { return false; } }
@@ -9414,7 +9430,7 @@ function coopColor(uid) { const ids = [String(COOP.uid || 'me'), ...[...COOP.oth
 // (who's in the game and its course for someone joining later), used where this viewer may save.
 // (Dec 31, Rhodes: "There is no indication if I have joined a lobby or if anyone joins mine.") A note when someone
 // comes in or goes, and once you're in, who's already there.
-function coopArrived() { if (COOP.ready || !COOP.code) return; COOP.ready = true; const L = [...COOP.others.values()].map(o => o.name || 'Player'); if (!L.length && COOP.host) return;
+function coopArrived() { if (COOP.ready || !COOP.code) return; COOP.ready = true; COOP.grpSeen = Date.now(); if (COOP.joinPick) { COOP.joinPick = false; coopChoose(true); } const L = [...COOP.others.values()].map(o => o.name || 'Player'); if (!L.length && COOP.host) return;
   toast(L.length ? `In lobby ${COOP.code} with ${L.join(', ')}` : `In lobby ${COOP.code} · nobody else here yet`); }
 function coopGone(id) { const o = COOP.others.get(id); COOP.others.delete(id); if (o && COOP.ready) toast(`${o.name || 'A player'} left the lobby`); COOP.known.delete(id); }
 function coopTake(id, v) { if (!v || !v.course) return; if (!COOP.known.has(id)) { COOP.known.set(id, 1); if (COOP.ready) toast(`${v.name || 'A player'} joined the lobby${v.tees ? ' · ' + v.tees + ' tees' : ''}`); } { const p0 = COOP.others.get(id); if (p0 && p0.fi !== v.fi) v = { ...v, fiAt: performance.now() }; else if (p0) v = { ...v, fiAt: p0.fiAt }; else v = { ...v, fiAt: performance.now() }; }
@@ -9426,11 +9442,17 @@ function coopTake(id, v) { if (!v || !v.course) return; if (!COOP.known.has(id))
 // (Rhodes, Dec 29: "the host should choose the wind and time of day; the others can pick their tees") whoever started
 // the game decides the wind, the pins, the time of day and the sky for everyone on the course; without a host there,
 // the lowest id decides as before
-function coopSyncCourse() { if (!COOP.code) return; const me = COOP.uid || COOP.peer || 'zz'; let lead = null;
-  if (COOP.host) return;
-  for (const o of COOP.others.values()) if (o.course === CUR_ID() && o.host) { lead = o; break; }
-  if (!lead) for (const o of COOP.others.values()) if (o.course === CUR_ID() && !o.range && String(o.id) < String(lead ? lead.id : me)) lead = o;
-  if (!lead) return;
+function coopSyncCourse() { if (!COOP.code || !COOP.grp) return; let lead = coopLead();
+  // my host left the lobby: after a little while, you're on your own (and the host of your own group)
+  if (!lead) { if (COOP.ready && Date.now() - (COOP.grpSeen || 0) > 20000) { coopSetGrp(null); toast("Your group's host left: you're playing on your own now"); } return; }
+  COOP.grpSeen = Date.now();
+  if (String(lead.grp || lead.id) !== String(lead.id)) { const up = COOP.others.get(lead.grp); coopSetGrp(up ? up.id : null); return; }   // (the host joined another group: so do you)
+  // the host is on another course: go there with them
+  if (lead.course !== CUR_ID() && !lead.range) { let t0 = 0; try { t0 = +sessionStorage.getItem('golf.coopFollow') || 0; } catch (e) {} if (Date.now() - t0 > 15000) { try { sessionStorage.setItem('golf.coopFollow', String(Date.now())); } catch (e) {} toast(`Going to ${COURSE_LABEL[lead.course] || 'the course'} with ${lead.name || 'your host'}…`); setTimeout(() => coopGo(COOP.code, lead.course, 0), 1200); } return; }
+  // a new round from the host (or you've just joined them): a brand new card, on the hole they're playing
+  if (lead.rid && lead.rid !== card.rid) { saveCurrentCard(true); card = { holes: HOLES.map(() => null), t: Date.now(), rid: lead.rid, hu: HOLES.map(() => Date.now()), pin: lead.pin || PIN }; cardPrev = null; cardSel = 0; saveCard();
+    cardFinal = null; $('#card').classList.remove('show', 'final'); $('#done').classList.remove('show'); S.turnSkip = null;
+    const h = Math.max(0, Math.min(HOLES.length - 1, lead.hole || 0)); startHole(h); toast(`New card · playing with ${lead.name || 'your host'}${h ? ' from hole ' + HOLES[h].n : ''}`); }
   if (lead.host && lead.env && lead.env.tod && (lead.env.tod !== ENV.tod || lead.env.sky !== ENV.sky) && !TB) { const k = lead.env.tod + '/' + lead.env.sky; let done = ''; try { done = sessionStorage.getItem('golf.coopEnv') || ''; } catch (e) {}
     if (done !== k) { try { sessionStorage.setItem('golf.coopEnv', k); const e0 = JSON.parse(localStorage.getItem('golf.env.' + COURSE_ID) || '{}') || {}; __lsSet0('golf.env.' + COURSE_ID, JSON.stringify({ ...e0, tod: lead.env.tod, sky: lead.env.sky })); } catch (e) {}
       toast(`${lead.name || 'The host'} set the time and sky: matching them…`); setTimeout(() => reloadFor('conditions'), 1200); return; } }
@@ -9443,7 +9465,7 @@ function coopMenuTags() { document.querySelectorAll('#menu .mc[data-c]').forEach
     const here = [...COOP.others.values()].filter(o => (o.course === 'magnolia' || o.course === 'palm' ? 'disney' : o.course) === id);
     if (!here.length) { if (t) t.remove(); return; } if (!t) { t = document.createElement('span'); t.className = 'mcWho'; b.querySelector('.mcTx').prepend(t); }
     t.innerHTML = ''; for (const o of here) { const sp = document.createElement('i'); sp.style.color = o.col; sp.textContent = `● ${o.name || 'Player'} is here${o.range ? ' (range)' : HOLES && o.course === CUR_ID() && HOLES[o.hole] ? ' · hole ' + HOLES[o.hole].n : ''}`; t.appendChild(sp); } }); }
-function coopRefresh() { coopSyncCourse(); if (document.getElementById('menu') && document.getElementById('menu').classList.contains('show')) coopMenuTags(); wake(); if ($('#card').classList.contains('show') && cardView === 'card') drawCard(); if ($('#coop') && $('#coop').classList.contains('show')) coopPanel(); }
+function coopRefresh() { coopSyncCourse(); if (document.getElementById('menu') && document.getElementById('menu').classList.contains('show')) coopMenuTags(); wake(); if ($('#card').classList.contains('show') && cardView === 'card') drawCard(); if ($('#coop') && $('#coop').classList.contains('show') && $('#coop').dataset.mode !== 'choose') coopPanel(); }
 // Changing course while playing together takes everyone with you: each course choice carries a time stamp (cc); a
 // player who sees someone on another course with a newer stamp follows them there. Joining a game takes its course.
 function coopCourseStamp(isNew) { let last = null, cc = 0; try { last = localStorage.getItem('golf.coopLastCrs'); cc = +localStorage.getItem('golf.coopCC') || 0; } catch (e) {}
@@ -9469,7 +9491,8 @@ async function coopStart(code, isNew, auto) {
   if (hasDb && isNew) COOP.db.doc('coop/' + code).set({ host: COOP.uid, t: Date.now() }).catch(() => {});
   COOP.code = code; COOP.err = null; COOP.host = !!isNew || COOP.host; try { localStorage.setItem('golf.coop', code); if (isNew) localStorage.setItem('golf.coopHost', code); else if (localStorage.getItem('golf.coopHost') === code) COOP.host = true; } catch (e) {}
   // everyone picks their own tees for the game (once per game; the others see which on the card and in the list)
-  { let picked = null; const tk = code + ':' + CUR_ID(); try { picked = localStorage.getItem('golf.coopTeed'); } catch (e) {}
+  COOP.joinNew = !!isNew && !auto; COOP.joinPick = !isNew && !auto; if (isNew) coopSetGrp(null);
+  if (!COOP.joinPick) { let picked = null; const tk = code + ':' + CUR_ID(); try { picked = localStorage.getItem('golf.coopTeed'); } catch (e) {}
     if (picked !== tk && PG_TEES && Object.keys(PG_TEES).length > 1 && !DS) setTimeout(() => pickTees('Your tees for this course', t => { try { localStorage.setItem('golf.coopTeed', tk); } catch (e) {} if (t !== PG_TEE) setTees(t); else coopPush(true); }), 600); }
   if (COOP.R) try { COOP.R.leave(); } catch (e) {} COOP.R = null;
   COOP.rState = rm ? 'joining' : 'not available on this device'; COOP.rErr = null;
@@ -9494,12 +9517,12 @@ async function coopStart(code, isNew, auto) {
 function coopGo(code, course, cc) { try { localStorage.setItem('golf.coop', code); localStorage.setItem('golf.coopCC', String(cc || 0)); localStorage.setItem('golf.coopLastCrs', course); localStorage.setItem('golf.course', course === 'magnolia' || course === 'palm' ? 'disney' : course); if (course === 'magnolia' || course === 'palm') localStorage.setItem('golf.disneySub', course); sessionStorage.setItem('golf.skipMenu', '1'); } catch (e) {} location.reload(); }
 function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; if (COOP.unsub) try { COOP.unsub(); } catch (e) {} COOP.unsub = null; if (COOP.R) try { COOP.R.leave(); } catch (e) {} COOP.R = null;
   const was = COOP.code; if (COOP.db && was) { const d = COOP.db.doc('coop/' + was + '/players/' + COOP.uid); d.set({ left: true, t: Date.now() }).catch(() => {}).then(() => d.delete()).catch(() => {}); }   // (marked as gone first, in case removing it isn't allowed)
-  COOP.code = null; COOP.host = false; COOP.hostId = null; COOP.others.clear(); COOP.known = new Map(); COOP.ready = false; COOP.waitMsg = null; COOP.last = '';
+  COOP.code = null; COOP.grp = null; try { localStorage.removeItem('golf.coopGrp'); } catch (e) {} COOP.hostId = null; document.body.classList.remove('coopMember'); COOP.others.clear(); COOP.known = new Map(); COOP.ready = false; COOP.waitMsg = null; COOP.last = '';
   try { if (localStorage.getItem('golf.coopHost') === was) localStorage.removeItem('golf.coopHost'); } catch (e) {}
   document.body.classList.remove('notTurn'); { const t = document.getElementById('turnTag'); if (t) t.classList.remove('show'); const r = document.getElementById('coopRoster'); if (r) r.classList.remove('show'); }
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9517,10 +9540,10 @@ function coopArc(pj) { if (!pj || !pj.a) return null; const A = pj.a, B = pj.b, 
   return out; }
 // whose turn it is on your hole: whoever is furthest from the hole and still playing it (a ball in the air finishes
 // first). Players on other holes, on the range or done with the hole don't count. null when you're playing alone.
-function coopTurn() { if (!COOP.code || S.station != null || S.practice) return null; const cup = HOLE().cup, list = [], h = S.hole;
+function coopTurn() { if (!COOP.code || S.station != null || S.practice) return null; if (S.turnSkip && S.turnSkip.h === S.hole && S.turnSkip.s === ((card.holes[S.hole] || {}).s || 0)) return null; const cup = HOLE().cup, list = [], h = S.hole;
   const myCard = HOLES.map((x, i) => card.holes[i] ? card.holes[i].s : null), meDone = !!(card.holes[h] && card.holes[h].done);
   if (!meDone) list.push({ me: true, name: PLAYER, d: Math.hypot(S.ball.x - cup.x, S.ball.y - cup.y), fly: !!S.flight || S.mode === 'flight', card: myCard });
-  for (const o of COOP.others.values()) { if (o.course !== CUR_ID() || o.range || o.hole !== h || o.hd || !isFinite(o.x)) continue; list.push({ me: false, o, name: o.name || 'Player', col: o.col, d: Math.hypot(o.x - cup.x, o.y - cup.y), fly: !!o.fl || o.mode === 'flight', card: o.card || [] }); }
+  for (const o of COOP.others.values()) { if (!inGrp(o) || o.range || o.hole !== h || o.hd || !isFinite(o.x)) continue; list.push({ me: false, o, name: o.name || 'Player', col: o.col, d: Math.hypot(o.x - cup.x, o.y - cup.y), fly: !!o.fl || o.mode === 'flight', card: o.card || [] }); }
   if (list.length < 2) return null; const f = list.find(p => p.fly); if (f) return f;
   // on the tee (nobody has hit on this hole yet): the honor - whoever won the last hole goes first (the best score on
   // the hole before; a tie looks further back). Everyone works it out from the same scores, so all phones agree.
@@ -9533,7 +9556,7 @@ function coopTurn() { if (!COOP.code || S.station != null || S.practice) return 
 // playing together: the next-hole window waits until everyone on your hole has holed out; meanwhile a tag says who
 // you're waiting for (and you can watch them play it)
 function coopWaitHole(cb) { const who = () => { if (!COOP.code) return []; const out = [];
-    for (const o of COOP.others.values()) if (o.course === CUR_ID() && !o.range && o.hole === S.hole && !o.hd && !(o.card && o.card[S.hole] != null && o.hd)) out.push(o.name || 'Player'); return out; };
+    for (const o of COOP.others.values()) if (inGrp(o) && !o.range && o.hole === S.hole && !o.hd && !(o.card && o.card[S.hole] != null && o.hd)) out.push(o.name || 'Player'); return out; };
   const step = () => { if (S.mode !== 'done') { COOP.waitMsg = null; return; } const w = who(); if (!w.length) { COOP.waitMsg = null; coopTurnTag(); cb(); return; }
     const mh = card.holes[S.hole], mine = mh && mh.s ? `${$('#doneIn h2').textContent.replace(/!$/, '')}: ${mh.s} (${toPar(mh.s - HOLE().par)}) · ` : '';   // (your score for the hole, while you wait)
     COOP.waitMsg = mine + 'Waiting for ' + w.join(' and ') + ' to finish the hole'; coopTurnTag(); setTimeout(step, 600); };
@@ -9545,9 +9568,13 @@ function coopTurnSwing(tn) { const wait = !!(tn && !tn.me) && S.mode === 'addres
 function coopTurnTag() { let el = document.getElementById('turnTag'); const tn = COOP.waitMsg ? null : coopTurn();
   coopTurnSwing(tn);
   if (!tn && !COOP.waitMsg) { if (el) el.classList.remove('show'); return; } if (!el) { el = document.createElement('div'); el.id = 'turnTag'; document.body.appendChild(el); }
-  el.textContent = COOP.waitMsg || (tn.me ? 'Your turn' : `${tn.name}'s turn`); el.style.color = COOP.waitMsg ? '#efe7d4' : tn.me ? '#ffe9a8' : tn.col; el.classList.add('show');
+  el.textContent = COOP.waitMsg || (tn.me ? 'Your turn' : `${tn.name}'s turn · tap to play anyway`); el.style.color = COOP.waitMsg ? '#efe7d4' : tn.me ? '#ffe9a8' : tn.col; el.classList.add('show');
   const fp = $('#forPar'), I = $('#info'), R = (fp && getComputedStyle(fp).display !== 'none' ? fp : I).getBoundingClientRect(); el.style.top = Math.round(R.bottom + 6) + 'px'; }
 setInterval(coopTurnTag, 300);
+// (Dec 31, Rhodes: "the game couldn't decide who goes first... we both could not" swing.) If the phones ever disagree,
+// tap the tag: you get this shot.
+document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#turnTag'); if (!t || COOP.waitMsg) return; const tn = coopTurn(); if (!tn || tn.me) return;
+  S.turnSkip = { h: S.hole, s: (card.holes[S.hole] || {}).s || 0 }; coopTurnTag(); toast('Go ahead: this shot is yours'); });
 // who else is in the game and where they are, always on screen while you play together
 // a player's score to par so far (finished holes), written like yours: 1-, E, 2+
 function coopToPar(o) { if (!o.card || o.course !== CUR_ID()) return ''; let d = 0, n = 0; o.card.forEach((v, i) => { if (v == null || !HOLES[i]) return; if (i === o.hole && !o.hd) return; d += v - HOLES[i].par; n++; }); return n ? toPar(d) : ''; }
@@ -9555,9 +9582,10 @@ function coopRoster() { let el = document.getElementById('coopRoster'); if (!COO
   if (!el) { el = document.createElement('div'); el.id = 'coopRoster'; document.body.appendChild(el); }
   const L = [...COOP.others.values()]; el.innerHTML = '';
   { const sp = document.createElement('span'), h = L.find(o => o.host); sp.style.color = '#d9b45a'; const myT = PG_TEES && PG_TEES[PG_TEE] ? PG_TEES[PG_TEE].name + ' tees' : '';
-    sp.textContent = `Lobby ${COOP.code} · ${COOP.host ? "you're the host" : h ? 'host ' + (h.name || 'Player') : 'no host here'}${myT ? ' · you: ' + myT : ''}${L.length ? '' : ' · nobody else here yet'}`; el.appendChild(sp); }
+    const ld = coopLead(); sp.textContent = `Lobby ${COOP.code} · ${COOP.host ? (L.some(inGrp) ? "you're the host" : 'your own round') : (ld ? ld.name || 'Player' : 'your host') + "'s group"}${myT ? ' · you: ' + myT : ''}${L.length ? '' : ' · nobody else here yet'}`; el.appendChild(sp);
+    document.body.classList.toggle('coopMember', !COOP.host); if (!COOP.host) { const r = $('#envRO'); if (r) r.textContent = coopCondText(); } }
   for (const o of L) { const sp = document.createElement('span'), dot = document.createElement('b'); dot.textContent = '● '; dot.style.color = o.col; sp.appendChild(dot); sp.style.color = '#fff'; const hn = HOLES[o.hole] ? HOLES[o.hole].n : '?', st = o.card && o.card[o.hole] != null ? o.card[o.hole] : 0;
-    const tp = coopToPar(o); sp.append(`${o.name || 'Player'}${o.host ? ' (host)' : ''}${tp ? ' ' + tp : ''}${o.tees && o.course === CUR_ID() ? ' · ' + o.tees : ''} · ` + (o.course !== CUR_ID() ? (COURSE_LABEL[o.course] || o.course) : o.range ? 'on the range' : `hole ${hn}${st ? ' · ' + st + (st === 1 ? ' stroke' : ' strokes') : ' · on the tee'}`)); el.appendChild(sp); }
+    const tp = coopToPar(o); sp.append(`${o.name || 'Player'}${inGrp(o) ? (o.host ? ' (host)' : '') : ' · other group'}${tp ? ' ' + tp : ''}${o.tees && o.course === CUR_ID() ? ' · ' + o.tees : ''} · ` + (o.course !== CUR_ID() ? (COURSE_LABEL[o.course] || o.course) : o.range ? 'on the range' : `hole ${hn}${st ? ' · ' + st + (st === 1 ? ' stroke' : ' strokes') : ' · on the tee'}`)); el.appendChild(sp); }
   const t = document.getElementById('turnTag'), ref = t && t.classList.contains('show') ? t.getBoundingClientRect() : (($('#forPar') && getComputedStyle($('#forPar')).display !== 'none') ? $('#forPar') : $('#info')).getBoundingClientRect();
   el.style.top = Math.round(ref.bottom + 5) + 'px'; el.classList.add('show');
   placeToast(); }   // (messages like 'Hole 4 · Par 3' go under the turn tag and the players, never stacked on them)
@@ -9583,7 +9611,7 @@ function coopShot(res) { if (!COOP.code) return; const P = res.path, step = Math
 setInterval(() => { if (COOP.code) coopPush(false); }, 250);   // (aim, ball, card: sent as they change)
 setInterval(() => { if (COOP.code) coopPush(true); }, 30000);
 // on the course: each other player's ball (a small disc in their color with their name), and their shot as it flies
-function coopAims() { if (!COOP.code) return; const tn = coopTurn(); for (const o of COOP.others.values()) { if (o.fl || o.course !== CUR_ID() || o.mode !== 'address' || o.tx == null || o.hole !== S.hole) continue;
+function coopAims() { if (!COOP.code) return; const tn = coopTurn(); for (const o of COOP.others.values()) { if (o.fl || !inGrp(o) || o.mode !== 'address' || o.tx == null || o.hole !== S.hole) continue;
     if (tn && tn.o !== o) continue;   // (only the player whose turn it is: their planned flight; yours is drawn as always)
     const arc = coopArc(o.proj);
     if (arc) { const A = arc[0], Bp = arc[arc.length - 1], zr = zRef(A, Bp), keep = PROJ_Z; PROJ_Z = zr; const pts = smooth3(arc); PROJ_Z = keep;   // (exactly the arc they see, drawn the way yours is)
@@ -9619,24 +9647,37 @@ function drawCoopFlights() { if (!COOP.code) return; let any = false; const now 
     any = true; const [x, y, z] = coopAt(P, f.idx), zr = f.zr || (f.zr = zRef(P[0], coopAt(P, li)));
     coopBall(o, x, y, zr(x, y, z), true); }
   COOP.anim = any; }
+// choosing a group: every host in the lobby with who's playing with them, or your own round
+function coopChoose(first) { let el = document.getElementById('coop'); if (!el) { el = document.createElement('div'); el.id = 'coop'; document.body.appendChild(el); }
+  const hosts = [...COOP.others.values()].filter(o => String(o.grp || o.id) === String(o.id));
+  const rows = hosts.map(h => { const mem = [...COOP.others.values()].filter(o => o !== h && String(o.grp) === String(h.id)).map(o => escH(o.name || 'Player'));
+    const where = h.course === CUR_ID() ? (h.range ? 'on the range' : `hole ${HOLES[h.hole] ? HOLES[h.hole].n : '?'}`) : escH(COURSE_LABEL[h.course] || h.course);
+    return `<button class="cpMain" data-g="${escH(h.id)}" style="margin-top:6px">Join ${escH(h.name || 'Player')}'s group<small style="display:block;font:italic 500 12px Fraunces,Georgia,serif;opacity:.8">${where}${mem.length ? ' · with ' + mem.join(', ') : ''} · new card</small></button>`; }).join('');
+  el.innerHTML = `<div class="cpIn"><b class="cpT">${first ? 'Lobby ' + escH(COOP.code) : 'Your group'}</b><div class="cpS">Play with a group (you take turns and share one scorecard, and its host sets the time of day, wind and pins), or play your own round.</div>
+    ${rows || '<div class="cpS">Nobody is playing yet.</div>'}<button class="cpMain" data-g="" style="margin-top:6px">Play on my own${!first && COOP.host ? ' (as now)' : ''}</button><div class="cpB"><button id="cpDone">Close</button></div></div>`;
+  el.dataset.mode = 'choose'; el.classList.add('show'); el.onclick = e => { if (e.target === el) { el.classList.remove('show'); return; } const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+    if (b.id === 'cpDone') { el.classList.remove('show'); return; } if (b.dataset.g == null) return; el.classList.remove('show');
+    const g = b.dataset.g || null; coopSetGrp(g); if (!g) toast("You're playing your own round");
+    if (PG_TEES && Object.keys(PG_TEES).length > 1 && !DS) setTimeout(() => pickTees('Your tees', t => { try { localStorage.setItem('golf.coopTeed', COOP.code + ':' + CUR_ID()); } catch (e) {} if (t !== PG_TEE) setTees(t); else coopPush(true); }), g ? 900 : 200); }; }
 // the panel: your name, start a game or join one with its code, who's playing, leave
 function coopPanel() { let el = document.getElementById('coop'); if (!el) { el = document.createElement('div'); el.id = 'coop'; document.body.appendChild(el); }
   const list = [...COOP.others.values()];
   el.innerHTML = `<div class="cpIn"><b class="cpT">Play together</b><div class="cpS">A lobby: everyone joins with its code, then plays any course. You'll see who's at which course and, on the same course, each other's balls and shots.</div>
     <label class="cpL">Your name<input id="cpName" maxlength="24" value="${escH(PLAYER)}" spellcheck="false"></label>` +
-    (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${COOP.host ? "You're the host: your time of day, sky, wind and pins are everyone's." : (() => { const h = list.find(o => o.host); return h ? `Host: ${escH(h.name || 'Player')} · they set the time of day, sky, wind and pins` : 'The host sets the time of day, sky, wind and pins'; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
+    (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
       <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''}${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
-      <div class="cpB"><button id="cpTees">Change tees</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
+      <div class="cpB"><button id="cpGrp">Change group</button><button id="cpTees">Change tees</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
-  el.classList.add('show'); el.onclick = e => { if (e.target === el) el.classList.remove('show'); };
+  el.dataset.mode = 'panel'; el.classList.add('show'); el.onclick = e => { if (e.target === el) el.classList.remove('show'); };
   const nm = $('#cpName'); nm.onchange = () => { PLAYER = nm.value.trim() || 'Player'; nm.value = PLAYER; try { localStorage.setItem('golf.player', PLAYER); } catch (e) {} COOP.last = ''; coopPush(true); };
   const done = $('#cpDone'); if (done) done.onclick = () => el.classList.remove('show');
   const nw = $('#cpNew'); if (nw) nw.onclick = async () => { nm.onchange(); if (await coopStart(coopCode(), true)) coopPanel(); };
-  const go = $('#cpGo'); if (go) go.onclick = async () => { nm.onchange(); const c = ($('#cpJoin').value || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { toast('The code is 4 letters'); return; } try { if (localStorage.getItem('golf.coop') !== c) { localStorage.removeItem('golf.coopCC'); localStorage.removeItem('golf.coopLastCrs'); } } catch (e) {} if (await coopStart(c, false)) coopPanel(); };
+  const go = $('#cpGo'); if (go) go.onclick = async () => { nm.onchange(); const c = ($('#cpJoin').value || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 4) { toast('The code is 4 letters'); return; } try { if (localStorage.getItem('golf.coop') !== c) { localStorage.removeItem('golf.coopCC'); localStorage.removeItem('golf.coopLastCrs'); } } catch (e) {} if (await coopStart(c, false)) { if (el.dataset.mode !== 'choose') el.classList.remove('show'); } };
   const lv = $('#cpLeave'); if (lv) lv.onclick = () => { coopLeave(); coopPanel(); };
+  const cg = $('#cpGrp'); if (cg) cg.onclick = e => { e.stopPropagation(); coopChoose(false); };
   const ct = $('#cpTees'); if (ct) ct.onclick = () => { el.classList.remove('show'); pickTees('Your tees for this game', t => { if (t !== PG_TEE) setTees(t); }); }; }
 // back in the same game after a reload (or after joining one on another course)
 setTimeout(() => { let c = null; try { c = localStorage.getItem('golf.coop'); } catch (e) {} if (c) coopStart(c, false, true); }, 1500);
@@ -9728,7 +9769,7 @@ function drawHoles() { const el = $('#holes'); el.innerHTML = '';
     b.onclick = e => { e.stopPropagation(); setPractice(!S.practice); drawHoles(); $('#holes').classList.remove('show'); wake();
       toast(S.practice ? 'Practice on: after each shot the ball comes back for the same shot. Nothing counts on the card.' : 'Practice off'); };
     row.appendChild(b); el.appendChild(row); }
-  if (S.station == null) { const row = document.createElement('div'); row.className = 'pins'; row.innerHTML = '<span>Pin</span>';
+  if (S.station == null) { const row = document.createElement('div'); row.className = 'pins pinRow'; row.innerHTML = '<span>Pin</span>';
     for (let n = 1; n <= 9; n++) { const b = document.createElement('button'); b.textContent = n; b.className = n === PIN ? 'cur' : '';
       b.onclick = e => { e.stopPropagation(); if (COOP.code && !COOP.host && [...COOP.others.values()].some(o => o.host && o.course === CUR_ID())) { toast('The host sets the pins for everyone'); return; } applyPin(n); drawHoles(); S.projN = (S.projN || 0) + 1; if (S.mode === 'address') requestProj(false); updateHUD(); wake(); toast(`Pin ${n}`); }; row.appendChild(b); }
     el.appendChild(row); }
@@ -10460,7 +10501,7 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 10:20 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 10:48 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10473,10 +10514,10 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Dec 31 10:20 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Dec 31 10:48 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Dec 31 10:20 PM';
+{ const mine = 'Dec 31 10:48 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
