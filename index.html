@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 05:11 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 06:35 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -426,6 +426,13 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
 #menu .tdot{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(239,231,212,.35)}#menu .t-black{background:#111}#menu .t-blue{background:#2b62c9}#menu .t-white{background:#f2efe6}#menu .t-red{background:#c8392b}#menu .t-gold{background:#d4a72c}.t-green{background:#1f6b3a}.t-brown{background:#7a5232}
 #menu .mRound{font:italic 500 13px Fraunces,Georgia,serif;color:var(--dim);text-align:center;margin-top:-6px}#menu .mNew{padding:11px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:#efe7d4;font:600 15px Fraunces,Georgia,serif}
 #menu .mPlay{margin-top:4px;padding:15px;border-radius:999px;border:none;background:#d9b45a;color:#14241a;font:800 19px Fraunces,Georgia,serif}
+#statsView{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,10,6,.7);z-index:91}#statsView.show{display:grid}
+#statsView .tpIn{width:min(92vw,420px);max-height:86vh;overflow:auto;display:grid;gap:10px;padding:16px 14px 14px;border-radius:18px;background:rgba(10,21,15,.97);border:1px solid var(--line);color:var(--ink,#e8efe9)}
+#statsView .tpT{font:italic 800 22px Fraunces,Georgia,serif;color:#d9b45a;text-align:center}#statsView .tpS{font:italic 500 13px Fraunces,Georgia,serif;color:var(--dim);text-align:center}
+#statsView h5{margin:0 0 4px;font:700 13px Inter,system-ui,sans-serif;color:#d9b45a}#statsView .stG{border-top:1px solid var(--line);padding-top:8px}
+#statsView .stR{display:flex;justify-content:space-between;gap:10px;font:15px/1.6 Inter,system-ui,sans-serif}#statsView .stR b{font-weight:700}
+#statsView .stT{width:100%;border-collapse:collapse;font:14px Inter,system-ui,sans-serif}#statsView .stT th,#statsView .stT td{text-align:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}#statsView .stT th{color:var(--dim);font-weight:600}
+#statsView .dbtns{display:flex;justify-content:center}#statsView button{min-height:44px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:#1c2b21;color:inherit;font:inherit}
 #envPick{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,10,6,.66);z-index:90}#envPick.show{display:grid}
 #envPick .tpIn{width:min(90vw,360px);display:grid;gap:8px;padding:16px 14px 14px;border-radius:18px;background:rgba(10,21,15,.97);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.6)}
 #envPick .tpT{font:italic 800 22px Fraunces,Georgia,serif;color:#d9b45a;text-align:center}#envPick .tpS{font:italic 500 13px Fraunces,Georgia,serif;color:var(--dim);text-align:center;margin-bottom:2px}
@@ -499,6 +506,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
   <label><span>Music</span><input type="range" id="vol_music" min="0" max="100"></label>
   <label><span>Effects</span><input type="range" id="vol_fx" min="0" max="100"></label>
   <label><span>Waves</span><input type="range" id="vol_waves" min="0" max="100"></label>
+  <h4>Stats <small>scoring, fairways, greens, putts and drives on this course</small><span class="lay"><button id="bStats">Show</button></span></h4>
   <h4>Conditions <small>time of day, sky and wind, changed mid-round; you stay where you are</small><span class="lay"><button id="bEnvMid">Change</button></span></h4>
   <h4>Play together <small>a round or the range, each on your own phone</small><span class="lay"><button id="bCoop">Open</button></span></h4>
   <h4>Saved replays <small>shots you kept</small><span class="lay"><button id="bReps">Watch</button></span></h4>
@@ -5863,6 +5871,7 @@ function finishFlight() {
     if (r.lost) sound('splash'); else if (r.holed) { sound('cup'); cupFX(r.holed); }
     if (!r.lost && !r.holed) { (S.ghosts = S.ghosts || []).push({ x: r.rest.x, y: r.rest.y }); if (S.ghosts.length > 5) S.ghosts.shift(); }   // keep the last five where they stopped
     S.mode = 'wait'; S.ball = { x: r.rest.x, y: r.rest.y }; setTimeout(() => { if (S.practice && S.mode === 'wait' && !S.flight) redoShot(true); }, r.holed ? 1800 : 1600); return; }
+  try { if (!S.practice) statShot(f, r); } catch (e) {}
   if (r.lost) {
     if (S.lastStrike && S.lastStrike.res === r) showReview(true);
     sound('splash');
@@ -8884,10 +8893,10 @@ const cardTotals = c => { let tot = 0, par = 0, n = 0; HOLES.forEach((h, i) => {
 function coopCardOthers() { if (!COOP.code) return []; return [...COOP.others.values()].filter(o => o.course === CUR_ID() && o.card && o.card.some(v => v != null)).map(o => ({ name: String(o.name || 'Player'), tees: o.tees || '', card: o.card.slice() })).slice(0, 5); }
 // (Dec 30, Rhodes) each kept card remembers the round's conditions: the tees, the pins, the wind's strength, the time of
 // day and sky, and (once the round is finished) the clock time it finished
-function roundCond(fin) { return { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind, pin: card.pin || PIN, tee: (TEE_LABEL || '').replace(/ · $/, ''), ...(fin ? { fin: Date.now() } : {}) }; }
+function roundCond(fin) { let mph = null; try { mph = Math.round(roundWind(false).mph * ENV.wind); } catch (e) {} return { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind, mph, pin: card.pin || PIN, tee: (TEE_LABEL || '').replace(/ · $/, ''), ...(fin ? { fin: Date.now() } : {}) }; }
 function roundInfo(c) { const k = c && c.cond; if (!k) return ''; const tod = { dawn: 'Dawn', morning: 'Morning', midday: 'Midday', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' }[k.tod] || '';
   const fin = k.fin ? new Date(k.fin).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  return [c.tees ? '' : k.tee, k.pin ? 'Pin set ' + k.pin : '', 'Wind ' + (k.wind === 0 ? 'calm' : Math.round((k.wind == null ? 1 : k.wind) * 100) + '%'), tod ? tod + (k.sky === 'cloudy' ? ', cloudy' : '') : '', fin ? 'Finished ' + fin : ''].filter(Boolean).join(' · '); }
+  return [c.tees ? '' : k.tee, k.pin ? 'Pin ' + k.pin : '', 'Wind ' + (k.wind === 0 || k.mph === 0 ? 'calm' : k.mph != null ? k.mph + ' mph' : Math.round((k.wind == null ? 1 : k.wind) * 100) + '%'), tod ? tod + (k.sky === 'cloudy' ? ', cloudy' : '') : '', fin ? 'Finished ' + fin : ''].filter(Boolean).join(' · '); }
 function saveCurrentCard(quiet, fin) { if (cardEmpty(card)) { if (!quiet) toast('Nothing on the card to save yet'); return false; }
   const snap = JSON.stringify(card.holes), same = savedCards.find(c => card.rid && c.rid === card.rid);
   if (fin && same && !(same.cond && same.cond.fin)) { same.cond = roundCond(true); storeSaved(); }
@@ -8939,6 +8948,58 @@ function waterDrop(path, key = 'water') {
   const d0 = Math.hypot(path[j][0] - c.x, path[j][1] - c.y); if (key === 'water' && Math.hypot(x - c.x, y - c.y) < d0 - 0.01) return null;
   return { x, y };
 }
+// ---------------- stats (Dec 31, Rhodes: "allow the game to track stats") ----------------
+// every shot you play adds to the hole on the card: putts, fairway hit off the tee, green in regulation, penalty
+// strokes and the drive's length. The Stats page adds up every round kept on this course.
+function statShot(f, r) {
+  const c = card.holes[S.hole]; if (!c) return; const h = HOLE(), from = S.prev || S.ball, fs = surfAt(from.x, from.y);
+  const putt = (f && f.club && f.club.kind === 'putter') || fs === 'green';
+  if (putt) c.p = (c.p || 0) + 1; else if (c.p == null) c.p = 0;
+  if (r.lost) c.pen = (c.pen || 0) + 1;
+  if (S.hs && S.hs.hole === S.hole && S.hs.n === 1 && S.hs.fromTee && !putt) {
+    if (!r.lost && r.rest) c.dr = Math.round(Math.hypot(r.rest.x - from.x, r.rest.y - from.y) / 0.9144);
+    if (h.par > 3) c.fw = !r.lost && !!r.rest && surfAt(r.rest.x, r.rest.y) === 'fairway'; }
+  if (c.gir == null && (r.holed || (!r.lost && r.rest && surfAt(r.rest.x, r.rest.y) === 'green'))) c.gir = c.s <= h.par - 2;
+  saveCard(); }
+function statsHTML() {
+  const mine = savedCards.filter(c => !c.course || c.course === CUR_ID());
+  const all = [...mine]; if (!cardEmpty(card) && !mine.some(c => card.rid && c.rid === card.rid)) all.unshift({ holes: card.holes, t: Date.now(), cur: true });
+  const H = [], full = [];
+  for (const c of all) { let n = 0, tot = 0, par = 0, p = 0, pk = true, pen = 0;
+    HOLES.forEach((h, i) => { const x = c.holes[i]; if (!x || !x.done) return; n++; tot += x.s; par += h.par; pen += x.pen || 0; if (x.p == null) pk = false; else p += x.p; H.push({ i, h, x }); });
+    if (n === HOLES.length) full.push({ tot, par, p: pk ? p : null, pen, t: c.t }); }
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—', avg = (a, b, d = 1) => b ? (a / b).toFixed(d) : '—';
+  const k = { e: 0, b: 0, p: 0, o: 0, d: 0 }; H.forEach(({ h, x }) => { const d = x.s - h.par; k[d <= -2 ? 'e' : d === -1 ? 'b' : d === 0 ? 'p' : d === 1 ? 'o' : 'd']++; });
+  const byPar = q => { const L = H.filter(o => o.h.par === q); return avg(L.reduce((a, o) => a + o.x.s, 0), L.length, 2); };
+  const fwL = H.filter(o => o.x.fw != null), gL = H.filter(o => o.x.gir != null || o.x.p != null), pL = H.filter(o => o.x.p != null), dL = H.filter(o => o.x.dr);
+  const girOf = o => o.x.gir != null ? o.x.gir : o.x.s - o.x.p <= o.h.par - 2;
+  const best = full.length ? full.reduce((a, b) => b.tot < a.tot ? b : a) : null, fp = full.filter(f => f.p != null);
+  const row = (l, v) => `<div class="stR"><span>${l}</span><b>${v}</b></div>`;
+  const holeRows = HOLES.map((h, i) => { const L = H.filter(o => o.i === i); return `<tr><td>${h.n}</td><td>${h.par}</td><td>${L.length ? (L.reduce((a, o) => a + o.x.s, 0) / L.length).toFixed(1) : '—'}</td><td>${L.length ? Math.min(...L.map(o => o.x.s)) : '—'}</td><td>${L.length}</td></tr>`; }).join('');
+  return `<div class="tpT">Stats · ${escH(COURSE_NAME)}</div>
+  <div class="tpS">${all.length} round${all.length === 1 ? '' : 's'} · ${H.length} holes played · ${full.length} full round${full.length === 1 ? '' : 's'}</div>
+  <div class="stG"><h5>Scoring</h5>
+  ${row('Scoring average (18 holes)', full.length ? avg(full.reduce((a, f) => a + f.tot, 0), full.length) : '—')}
+  ${row('Best round', best ? `${best.tot} (${toPar(best.tot - best.par)})` : '—')}
+  ${row('Par 3 / 4 / 5 average', `${byPar(3)} / ${byPar(4)} / ${byPar(5)}`)}
+  ${row('Eagles or better', k.e)}${row('Birdies', k.b)}${row('Pars', k.p)}${row('Bogeys', k.o)}${row('Double bogey or worse', k.d)}</div>
+  <div class="stG"><h5>Off the tee and into the green</h5>
+  ${row('Fairways hit', fwL.length ? `${pct(fwL.filter(o => o.x.fw).length, fwL.length)} (${fwL.filter(o => o.x.fw).length} of ${fwL.length})` : '—')}
+  ${row('Greens in regulation', gL.length ? `${pct(gL.filter(girOf).length, gL.length)} (${gL.filter(girOf).length} of ${gL.length})` : '—')}
+  ${row('Average drive', dL.length ? Math.round(dL.reduce((a, o) => a + o.x.dr, 0) / dL.length) + ' yds' : '—')}
+  ${row('Longest drive', dL.length ? Math.max(...dL.map(o => o.x.dr)) + ' yds' : '—')}
+  ${row('Penalty strokes per round', full.length ? avg(full.reduce((a, f) => a + f.pen, 0), full.length) : '—')}</div>
+  <div class="stG"><h5>Putting</h5>
+  ${row('Putts per hole', avg(pL.reduce((a, o) => a + o.x.p, 0), pL.length, 2))}
+  ${row('Putts per round', fp.length ? avg(fp.reduce((a, f) => a + f.p, 0), fp.length) : '—')}
+  ${row('One-putts', pL.filter(o => o.x.p === 1).length)}${row('Three-putts or more', pL.filter(o => o.x.p >= 3).length)}</div>
+  <div class="stG"><h5>Hole by hole</h5><table class="stT"><tr><th>Hole</th><th>Par</th><th>Avg</th><th>Best</th><th>Played</th></tr>${holeRows}</table></div>
+  <div class="tpS">Putts, fairways, greens and drives count from now on; rounds kept before today add to the scoring only.</div>
+  <div class="dbtns"><button id="stClose">Done</button></div>`; }
+function openStats() { let el = $('#statsView'); if (!el) { el = document.createElement('div'); el.id = 'statsView'; el.innerHTML = '<div class="tpIn"></div>'; document.body.append(el);
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); }); }
+  $('#mixer').classList.remove('show'); $('#bSound').classList.remove('on'); $('#card').classList.remove('show');
+  el.querySelector('.tpIn').innerHTML = statsHTML(); el.classList.add('show'); $('#stClose').onclick = e => { e.stopPropagation(); el.classList.remove('show'); }; }
 function cardStroke(n, penalty) { const i = S.hole; let c = card.holes[i];
   if (!c || (c.done && !penalty)) c = card.holes[i] = { s: 0, done: false };     // teeing off a finished hole starts it over
   c.s += n; saveCard(); }
@@ -9028,7 +9089,7 @@ function drawCard() {
   const cols = HOLES.map((h, i) => i);
   const sel = cardSel, sh = HOLES[sel], sc = card.holes[sel];
   el.innerHTML = finalBanner() + `<div class="paper">
-    <div class="ctop"><div class="cname">${COURSE_NAME}</div><div class="csub">Scorecard · ${TEE_LABEL}${ydsAll} yards · Par ${parAll} · <span class="csave">${!cardDoc ? 'Saved on this phone' : cardBusy || cardDirty ? 'Saving to your account…' : 'Saved to your account ✓'}</span></div></div>
+    <div class="ctop"><div class="cname">${COURSE_NAME}</div><div class="csub">Scorecard · ${TEE_LABEL}${ydsAll} yards · Par ${parAll} · <span class="csave">${!cardDoc ? 'Saved on this phone' : cardBusy || cardDirty ? 'Saving to your account…' : 'Saved to your account ✓'}</span></div><div class="csub">${roundInfo({ tees: 1, cond: roundCond(false) })}</div></div>
     ${cardGrid(i => allScores[i], i => i === sel, i => card.holes[i] && !card.holes[i].done)}
     <div class="step"><div class="slab">Hole ${sh.n} <i>· Par ${sh.par}</i></div>
       <button id="cMinus" aria-label="One less">−</button><div class="sval">${sc ? sc.s : '–'}</div><button id="cPlus" aria-label="One more">+</button>
@@ -9037,7 +9098,7 @@ function drawCard() {
     <div class="signs"><span>Attested</span><span>Player · <input id="pName" maxlength="24" value="${escH(PLAYER)}" aria-label="Your name" spellcheck="false"></span></div>
   </div>
   <div class="dbtns"><button id="cardImg">Save image</button><button id="cardList">Score cards${savedCards.length ? ' (' + savedCards.length + ')' : ''}</button></div>
-  <div class="dbtns"><button id="cardNew">${cardFinal ? 'Play again' : 'New round'}</button>${cardFinal ? '' : '<button id="cardEnv">Conditions</button>'}<button id="cardClose">Done</button></div>`;
+  <div class="dbtns"><button id="cardNew">${cardFinal ? 'Play again' : 'New round'}</button>${cardFinal ? '' : '<button id="cardEnv">Conditions</button>'}<button id="cardStats">Stats</button><button id="cardClose">Done</button></div>`;
   if ($('#finReplay')) $('#finReplay').onclick = e => { e.stopPropagation(); closeCard(true); replayShot(); };
 
   $('#cardImg').onclick = e => { e.stopPropagation(); exportCard({ ...card, player: PLAYER, others: coopCardOthers() }, Date.now()); };
@@ -9051,6 +9112,7 @@ function drawCard() {
     playAgain(); };
   $('#cardClose').onclick = e => { e.stopPropagation(); closeCard(); };
   { const ce = $('#cardEnv'); if (ce) ce.onclick = e => { e.stopPropagation(); closeCard(); midConditions(); }; }
+  { const cs = $('#cardStats'); if (cs) cs.onclick = e => { e.stopPropagation(); closeCard(); openStats(); }; }
   { const pn = $('#pName'); pn.onclick = e => e.stopPropagation(); pn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') pn.blur(); };
     pn.onchange = () => { PLAYER = pn.value.trim() || 'Player'; pn.value = PLAYER; try { localStorage.setItem('golf.player', PLAYER); } catch (e) {} toast('Name on the card: ' + PLAYER); }; }
 }
@@ -9062,7 +9124,7 @@ const cardDate = t => new Date(t).toLocaleDateString(undefined, { weekday: 'shor
 function drawSavedList() { cardView = 'list'; const el = $('#cardIn');
   el.innerHTML = `<div class="paper"><div class="ctop"><div class="cname">Saved cards</div><div class="csub">${savedCards.length ? savedCards.length + ' round' + (savedCards.length > 1 ? 's' : '') : ''}</div></div>
     ${savedCards.length ? '<div class="slist">' + savedCards.map((c, i) => { const t = cardTotals(c);
-      return `<button class="srow" data-i="${i}"><span class="sd">${cardDate(c.t)}</span><span class="sh">${t.n === HOLES.length ? 'All ' + t.n : t.n + ' of ' + HOLES.length} holes</span><span class="ss"><b>${t.tot}</b> ${toPar(t.tot - t.par)}</span></button>`; }).join('') + '</div>'
+      return `<button class="srow" data-i="${i}"><span class="sd">${cardDate(c.t)}</span><span class="sh">${t.n === HOLES.length ? 'All ' + t.n : t.n + ' of ' + HOLES.length} holes${c.cond ? ' · ' + [c.cond.pin ? 'Pin ' + c.cond.pin : '', c.cond.wind === 0 || c.cond.mph === 0 ? 'calm' : c.cond.mph != null ? c.cond.mph + ' mph' : ''].filter(Boolean).join(' · ') : ''}</span><span class="ss"><b>${t.tot}</b> ${toPar(t.tot - t.par)}</span></button>`; }).join('') + '</div>'
       : '<div class="tot">No saved cards yet. Tap “Save card” on your card to keep it here.</div>'}</div>
     <div class="dbtns"><button id="cBackCard">Back to score card</button></div>`;
   el.querySelectorAll('.srow').forEach(b => b.onclick = e => { e.stopPropagation(); drawSavedCard(+b.dataset.i); });
@@ -9830,6 +9892,7 @@ for (const [id, k] of [['#gridW', 'gridW'], ['#gridOp', 'gridOp']]) { const el =
 function midConditions() { $('#mixer').classList.remove('show'); $('#bSound').classList.remove('on'); $('#card').classList.remove('show');
   pickConditions(re => { if (re) reloadFor(todName(ENV_NEXT()) || 'the new conditions'); else { newWind(false); wake(); toast(ENV.wind === 0 ? 'Wind: calm' : 'Wind: ' + Math.round(ENV.wind * 100) + '%'); } }); }
 $('#bEnvMid').onclick = e => { e.stopPropagation(); midConditions(); };
+$('#bStats').onclick = e => { e.stopPropagation(); openStats(); };
 $('#bSound').onclick = () => { audioUnlock(); const el = $('#mixer'), on = !el.classList.contains('show'); el.classList.toggle('show', on); $('#bSound').classList.toggle('on', on); if (on) { MUSIC.render(); organizeAlbums(); } };
 // the music, laid out as a tidy list of albums under its own heading: each album one row (name, what it is, On/Off);
 // tap a row to open its songs. The album that's playing starts open, the rest closed, so it no longer runs on forever
@@ -10352,7 +10415,7 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 05:11 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 06:35 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10365,10 +10428,10 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Dec 31 05:11 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Dec 31 06:35 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Dec 31 05:11 PM';
+{ const mine = 'Dec 31 06:35 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
