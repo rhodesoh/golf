@@ -2,7 +2,7 @@
 // The game page opens from the copy at once. When there's a newer version the game shows "New version ready";
 // tapping it loads and keeps the newest (nothing big is downloaded until then).
 // Pictures and sounds are kept the first time they're used; songs are kept as they play.
-const CACHE = 'striped-Jan010102AM';
+const CACHE = 'striped-Jan010124AM';
 const CORE = ['shim.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'sounds/birds.mp3', 'sounds/bunker.mp3', 'sounds/chip.mp3', 'sounds/driver.mp3', 'sounds/iron.mp3', 'sounds/land.mp3', 'sounds/putt.mp3', 'sounds/waves.mp3'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(new Request(u, { cache: 'force-cache' })).catch(() => {}))))); });
