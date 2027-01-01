@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 06:35 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Dec 31 09:54 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -473,7 +473,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
 #cardIn .srow{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(217,180,90,.35);background:#16281c;color:#efe7d4;font:500 14px Fraunces,Georgia,serif}
 #cardIn .srow .sh{color:#a9a08a;font-style:italic;font-size:12.5px}#cardIn .srow .ss b{color:#d9b45a;font-size:17px}
 #imgOut{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,10,6,.8);z-index:45}#imgOut.show{display:grid}
-#imgOut .ioIn{width:min(96vw,720px);text-align:center;color:#efe7d4;font:italic 500 14px Fraunces,Georgia,serif}
+#imgOut .ioIn{-webkit-touch-callout:default;width:min(96vw,720px);text-align:center;color:#efe7d4;font:italic 500 14px Fraunces,Georgia,serif}
 #imgOut img{width:100%;border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.55);-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important;pointer-events:auto}
 #imgOut .dbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
 #repOut{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,10,6,.82);z-index:46}#repOut.show{display:grid}
@@ -5210,7 +5210,7 @@ function audioUnlock() {
   for (const n of ['driver', 'pure', 'iron', 'chip', 'putt', 'land', 'bunker', 'birds', 'waves'])
     fetch(`sounds/${n}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(buf => { SFX.buf[n] = buf; if (n === 'birds') startBirds(); if (n === 'waves') startWaves(); }).catch(() => {});
 }
-addEventListener('pointerdown', audioUnlock, { capture: true, passive: true });
+addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('#imgOut')) return; audioUnlock(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) { AC.suspend(); MUSIC.pause(); } else { AC.resume(); MUSIC.resume(); } });   // quiet while the app is in the background
 function playSfx(n, vol = 1, rate = 1) {
   const b = SFX.buf[n]; if (!b || !AC) return false;
@@ -9144,7 +9144,7 @@ function drawSavedCard(i) { cardView = 'saved'; const c = savedCards[i]; if (!c)
   $('#cBackList').onclick = e => { e.stopPropagation(); drawSavedList(); }; }
 // the card as a picture (PNG), drawn fresh at 2x so it's sharp: shared straight to Photos/Messages where the phone
 // allows it, otherwise shown so you can press and hold it to save
-function cardCanvas(c, t) { const OT = (c.others || []).slice(0, 5), Wc = 1100, Hc = (HOLES.length > 9 ? 680 : 470) + OT.length * 62 * (HOLES.length > 9 ? 2 : 1), k = 2, cv = document.createElement('canvas'); cv.width = Wc * k; cv.height = Hc * k;
+function cardCanvas(c, t) { const OT = (c.others || []).slice(0, 5), Wc = 1100, Hc = (HOLES.length > 9 ? 680 : 470) + 76 + OT.length * 62 * (HOLES.length > 9 ? 2 : 1), k = 2, cv = document.createElement('canvas'); cv.width = Wc * k; cv.height = Hc * k;
   const g = cv.getContext('2d'); g.scale(k, k); const F = 'Fraunces, Georgia, serif', tt = cardTotals(c);
   g.fillStyle = '#132219'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#1d3324'; g.fillRect(16, 16, Wc - 32, Hc - 32);
   g.strokeStyle = 'rgba(217,180,90,.55)'; g.lineWidth = 2; g.strokeRect(24, 24, Wc - 48, Hc - 48);
@@ -9173,6 +9173,12 @@ function cardCanvas(c, t) { const OT = (c.others || []).slice(0, 5), Wc = 1100, 
   y -= 16;
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#efe7d4'; g.font = `500 28px ${F}`;
   const line = `${OT.length ? String(c.player || PLAYER) + ' ' : 'Total '}${tt.tot}  ·  ${toPar(tt.tot - tt.par)}${tt.n < HOLES.length ? '  through ' + tt.n : ''}` + OT.map(o => { let s2 = 0, p2 = 0; o.card.forEach((v, k) => { if (v != null && HOLES[k]) { s2 += v; p2 += HOLES[k].par; } }); return `     ${o.name} ${s2} · ${toPar(s2 - p2)}`; }).join(''); g.fillText(line, Wc / 2, y + 56);
+  // (Dec 31, Rhodes: the saved picture has the pin, the wind and the stats too)
+  { const info = roundInfo({ tees: 1, cond: c.cond || roundCond(false) }); g.fillStyle = '#c9bfa6'; g.font = `italic 500 20px ${F}`; if (info) g.fillText(info, Wc / 2, y + 92);
+    let pt = 0, pn = 0, fw = 0, fn = 0, gi = 0, gn = 0, dr = [], pen = 0; HOLES.forEach((h, i) => { const x = c.holes[i]; if (!x || !x.done) return; pen += x.pen || 0;
+      if (x.p != null) { pt += x.p; pn++; } if (x.fw != null) { fn++; if (x.fw) fw++; } if (x.gir != null || x.p != null) { gn++; if (x.gir != null ? x.gir : x.s - x.p <= h.par - 2) gi++; } if (x.dr) dr.push(x.dr); });
+    const st = [pn ? `Putts ${pt}` : '', fn ? `Fairways ${fw}/${fn}` : '', gn ? `Greens ${gi}/${gn}` : '', dr.length ? `Avg drive ${Math.round(dr.reduce((a, b) => a + b, 0) / dr.length)} yds · Long ${Math.max(...dr)}` : '', pen ? `Penalties ${pen}` : ''].filter(Boolean).join('  ·  ');
+    if (st) { g.fillStyle = '#9fd07a'; g.font = `600 20px ${F}`; g.fillText(st, Wc / 2, y + 122); } }
   g.fillStyle = '#8f8873'; g.font = `italic 500 18px ${F}`; g.textAlign = 'left'; g.fillText('Attested', 52, Hc - 44); g.textAlign = 'right'; g.fillText('Player · ' + (c.player || PLAYER), Wc - 52, Hc - 44);
   g.strokeStyle = 'rgba(239,231,212,.25)'; g.beginPath(); g.moveTo(52, Hc - 66); g.lineTo(Wc / 2 - 20, Hc - 66); g.moveTo(Wc / 2 + 20, Hc - 66); g.lineTo(Wc - 52, Hc - 66); g.stroke();
   return cv; }
@@ -9185,7 +9191,11 @@ let DL = null; try { if (window.claude && window.claude.use) window.claude.use('
 // still offers the share sheet or a download.
 async function exportCard(c, t) {
   const cv = cardCanvas(c, t), name = 'Striped Golf score card ' + new Date(t).toISOString().slice(0, 10) + '.png';
-  const url = cv.toDataURL('image/png'), o = $('#imgOut');
+  // (Dec 31, Rhodes: the press and hold never worked the first time.) The picture used to be a several-megabyte text
+  // address that iPhone was still working through on the first press; now it's a real image file, fully loaded
+  // before it shows, and the press no longer wakes the game's sound.
+  const blob0 = await new Promise(res => cv.toBlob(res, 'image/png')), url = URL.createObjectURL(blob0), o = $('#imgOut');
+  { const im = new Image(); im.src = url; try { await im.decode(); } catch (e) {} }
   o.innerHTML = `<div class="ioIn"><img src="${url}" alt="Score card"><p>Press and hold the card, then tap <b>Save to Photos</b>.</p><div class="dbtns"><button id="ioMore">More options</button><button id="ioClose">Done</button></div></div>`;
   o.classList.add('show'); $('#ioClose').onclick = e => { e.stopPropagation(); o.classList.remove('show'); }; o.onclick = e => { if (e.target === o) o.classList.remove('show'); };
   $('#ioMore').onclick = async e => { e.stopPropagation(); markResume();   // (the share sheet or a download can send the app to the background: the round is saved first)
@@ -10415,7 +10425,7 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 06:35 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Dec 31 09:54 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10428,10 +10438,10 @@ window.__golf = { prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.gri
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Dec 31 06:35 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Dec 31 09:54 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Dec 31 06:35 PM';
+{ const mine = 'Dec 31 09:54 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
