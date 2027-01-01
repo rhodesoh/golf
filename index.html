@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 12:13 AM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 12:42 AM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -109,7 +109,13 @@ html.pwaGap,html.pwaGap body{height:var(--appH)!important}html.pwaGap body{posit
     const duo = sa && screen.width * 1.15 < innerWidth && innerWidth < 900;
     /* (Rhodes, Dec 29: the scorecard's buttons hidden under the green strip.) On the iPhone Duo the phone only shows the top 1.3 times the width of the screen, whatever height it reports (869 of 951): stretching the game past that only hid things under the strip. Now everything is laid out to fit what you can actually see */
     r.classList.toggle('duo', !!duo);   /* (Jan 1: the iPhone Duo gets its own spacing, see html.duo) */
-    if (duo) extra = set ? extra : 0;   /* (Rhodes, Dec 29: no more stretching or squeezing on the iPhone Duo: the game is laid out to exactly what the phone gives it, and laid out again whenever that changes) */   /* (Rhodes, Dec 29: came back to the app and the swing window sat at the top: coming back, the phone briefly reports a short window and everything was laid out to it. On the iPhone Duo the page is now always the real screen's height, whatever the window says for a moment) */   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
+    /* (Jan 1, Rhodes: "I refuse to believe that green banner can't be removed... Shopsbury doesn't have it") the strip is
+       screen the phone doesn't count as the window. Pinned layers stop at the window's edge, but the page itself can reach
+       past it, as Shopsbury's does: so on the Duo the page is now made the phone's full height (its screenshots are 1.42
+       times as tall as wide) and everything is laid out on that. Settings > Screen fit still nudges it, and its
+       "automatic" resets to this. An earlier try stretched it to the height the phone reported (far too tall): the bottom
+       buttons went off the screen; this uses the real shape of the screen instead */
+    if (duo) extra = set ? extra : Math.max(0, Math.min(220, Math.round(innerWidth * 1.4217) - ih));   /* (Rhodes, Dec 29: no more stretching or squeezing on the iPhone Duo: the game is laid out to exactly what the phone gives it, and laid out again whenever that changes) */   /* (Rhodes, Dec 29: came back to the app and the swing window sat at the top: coming back, the phone briefly reports a short window and everything was laid out to it. On the iPhone Duo the page is now always the real screen's height, whatever the window says for a moment) */   /* (iPhone Duo as a home-screen app: its screen numbers are wrong and its window stops short of the bottom; the page is laid out to the real screen, 1.42 times as tall as wide. Your other apps reach the bottom because they're ordinary pages that flow past the window; the game's layers are pinned, and pinned layers stop at the window's edge, so the page itself is made as tall as the screen and the layers are pinned to it instead) */
     const H = ih + extra;   /* (no automatic stretch: on the iPhone Duo the strip can't be drawn into, and stretching only hid the bottom buttons) */
     /* (Rhodes, Dec 29: "the swipe window keeps moving": the phone gives the bottom's safe space as 34 one time and 0 the next, and everything at the bottom moved with it. On the iPhone Duo it's always the same now) */
     r.style.removeProperty('--sb'); r.style.removeProperty('--st');
@@ -127,8 +133,9 @@ html.pwa,html.pwa body{background:#0b1710}
    pushed up") the window already stops above the phone's bottom bar, so the room the game kept for it was wasted: the
    bottom controls now go right down to the bottom edge. The back-to-tee button, the hole bar and the par/stroke line sit
    up in the empty space beside the clock; the map and settings buttons stay clear of the clock. */
-html.duo{--sb:0px}
-html.duo #bTee,html.duo #info{transform:translateY(calc(-1 * max(0px, var(--st) - 22px)))}
+/* (Jan 1, later: moved up into the clock's row they couldn't be tapped: iPhone keeps touches up there for itself. Now
+   they sit just under that row, as high as a tap still reaches them) */
+html.duo #bTee,html.duo #info{transform:translateY(-12px)}
 html.pwa body.arc #left{bottom:calc(var(--sb) + 12px)!important}
 html.pwa body.arc #mid{bottom:calc(var(--sb) + 12px)!important}
 html.pwa body.arc #mid .aimpad{bottom:calc(var(--sb) + 12px)!important}
@@ -5042,7 +5049,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 12:13 AM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 12:42 AM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -9562,7 +9569,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 12:13 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 12:42 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9625,7 +9632,7 @@ function coopRoster() { let el = document.getElementById('coopRoster'); if (!COO
     const ld = coopLead(); sp.textContent = `Lobby ${COOP.code} · ${COOP.host ? (L.some(inGrp) ? "you're the host" : 'your own round') : (ld ? ld.name || 'Player' : 'your host') + "'s group"}${myT ? ' · you: ' + myT : ''}${L.length ? '' : ' · nobody else here yet'}`; el.appendChild(sp);
     document.body.classList.toggle('coopMember', !COOP.host); if (!COOP.host) { const r = $('#envRO'); if (r) r.textContent = coopCondText(); } }
   for (const o of L) { const sp = document.createElement('span'), dot = document.createElement('b'); dot.textContent = '● '; dot.style.color = o.col; sp.appendChild(dot); sp.style.color = '#fff'; const hn = HOLES[o.hole] ? HOLES[o.hole].n : '?', st = o.card && o.card[o.hole] != null ? o.card[o.hole] : 0;
-    if (o.bld !== 'Jan 01 12:13 AM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
+    if (o.bld !== 'Jan 01 12:42 AM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
     const tp = coopToPar(o); sp.append(`${o.name || 'Player'}${inGrp(o) ? (o.host ? ' (host)' : '') : ' · other group'}${tp ? ' ' + tp : ''}${o.tees && o.course === CUR_ID() ? ' · ' + o.tees : ''} · ` + (o.course !== CUR_ID() ? (COURSE_LABEL[o.course] || o.course) : o.range ? 'on the range' : `hole ${hn}${st ? ' · ' + st + (st === 1 ? ' stroke' : ' strokes') : ' · on the tee'}`)); el.appendChild(sp); }
   const t = document.getElementById('turnTag'), ref = t && t.classList.contains('show') ? t.getBoundingClientRect() : (($('#forPar') && getComputedStyle($('#forPar')).display !== 'none') ? $('#forPar') : $('#info')).getBoundingClientRect();
   el.style.top = Math.round(ref.bottom + 5) + 'px'; el.classList.add('show');
@@ -9719,7 +9726,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 12:13 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 12:42 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -10426,6 +10433,7 @@ function arcLayout0() { const wrap = $('#swingWrap'); let bg = document.getEleme
   // its top-right corner in from the right edge; its lowest corner clear of the row of small buttons at the bottom
   const cx = Wv - sr - 8 - hx, cy = Hv - sb - (narrow ? 226 : 150) - hy;
   Object.assign(wrap.style, { width: L + 'px', height: th + 'px', left: (cx - L / 2) + 'px', top: (cy - th / 2) + 'px', transform: `rotate(${a}rad)` });
+  S._arcBox = { cx, cy, L, th, a };
   // lock, practice swing and tee-up: one row along the bottom (beside the aim pad; above it on a narrow phone)
   const bs = 46, gap = 10, rw = 4 * bs + 3 * gap, slx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sl')) || 0;
   const pad = narrow ? 100 : 112, rx = narrow ? Wv - sr - 10 - rw : (slx + 84 + 226 + (Wv - sr - 10 - pad)) / 2 - rw / 2, ry = Hv - sb - 40 - (narrow ? pad + 8 + 44 + 8 + bs : bs);   // (narrow: above the club row's height, on the right)
@@ -10433,7 +10441,20 @@ function arcLayout0() { const wrap = $('#swingWrap'); let bg = document.getEleme
   // the hide button: on the right, just above the window
   Object.assign($('#bHide').style, { position: 'fixed', right: (sr + 10) + 'px', left: 'auto', top: (cy - hy - 48) + 'px' });
   placeLie();
+  // (Jan 1, Rhodes: "the swipe window is too high, move it down, but don't clash anything") it drops as far as it can
+  // (up to 90 pt) while every corner of it stays 8 pt clear of the club row, the shot sliders, the small buttons and the aim pad
+  arcDrop();
   resize(); }
+function arcDrop() { const B = S._arcBox; if (!B) return; const wrap = $('#swingWrap'), { cx, cy, L, th, a } = B, ux = Math.cos(a), uy = Math.sin(a);
+  const C = [[-L / 2, -th / 2], [L / 2, -th / 2], [L / 2, th / 2], [-L / 2, th / 2]].map(([x, y]) => [cx + x * ux - y * uy, cy + x * uy + y * ux]);
+  const lowAt = x => { let m = -1e9; for (let i = 0; i < 4; i++) { const [x1, y1] = C[i], [x2, y2] = C[(i + 1) % 4]; if ((x - x1) * (x - x2) > 0 || x1 === x2) continue; m = Math.max(m, y1 + (y2 - y1) * (x - x1) / (x2 - x1)); } return m; };
+  const obs = [...document.querySelectorAll('#clubRow, #clubRow > *, #shapeChip, #arcBtns > *, #mid > *, #dock .aimpad, #shapeBox, #spinBox, #faceBox')].map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4 && r.top > cy - 40);
+  let drop = 90; for (const r of obs) for (let k = 0; k <= 12; k++) { const x = r.left + (r.width * k) / 12, y = lowAt(x); if (y > -1e8 && r.top > y - 60) drop = Math.min(drop, r.top - 10 - y); }
+  const H = innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0); drop = Math.min(drop, H - 8 - Math.max(...C.map(c => c[1])));
+  drop = Math.max(0, Math.floor(drop)); if (drop) wrap.style.top = (cy + drop - th / 2) + 'px';
+  // the hide button rides down with the window, and never sits on the lie card above it
+  { const h = $('#bHide'), lb = $('#lieBox').getBoundingClientRect(); let top = parseFloat(h.style.top) + drop; if (lb.height && lb.right > innerWidth - 90) top = Math.max(top, lb.bottom + 8); h.style.top = top + 'px'; }
+  S._arcDrop = drop; }
 // the lie card in the thumb-arc layout: up in the top bar, right of the (left-shifted) banner, or under it if there's no room
 function placeLie() { const lb = $('#lieBox'); if (!ARC.on) { lb.style.left = lb.style.top = ''; return; }
   const I = $('#info').getBoundingClientRect(), M = $('#bMap').getBoundingClientRect(), w = 84, x = M.left - 8 - w;
@@ -10554,7 +10575,7 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 12:13 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 12:42 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10567,10 +10588,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 01 12:13 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 01 12:42 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 01 12:13 AM';
+{ const mine = 'Jan 01 12:42 AM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
