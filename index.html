@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 01:39 AM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 01:46 AM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -530,6 +530,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
   <h4>Break lines <small>white lines running downhill, where the grid is off</small><span class="lay"><button id="flOn">On</button><button id="flOff">Off</button></span></h4>
   <h4>Break read <small>the roll line on every shot: blurred on putts, clear, or off</small><span class="lay"><button id="brBlur">Blurred</button><button id="brSharp">Clear</button><button id="brOff">Off</button></span></h4>
   <h4>Screen fit <small>if buttons are cut off at the bottom tap −, if there's a gap tap + (kept on this phone)</small><span class="lay"><button id="fitDn" aria-label="Less">−</button><button id="fitV">Auto</button><button id="fitUp" aria-label="More">+</button></span></h4>
+  <h4>Ball size <small>how big the ball looks, in the air and on the ground (kept on this phone)</small><span class="lay"><button id="bsDn" aria-label="Smaller">−</button><button id="bsV">65%</button><button id="bsUp" aria-label="Bigger">+</button></span></h4>
   <h4>Swing layout <small>where the swing window sits</small><span class="lay"><button id="layClassic">Classic</button><button id="layArc">Thumb arc</button></span></h4>
   <h4 id="camRow">Camera <small>how the 3D view moves</small><span class="lay"><button id="camEasy">Easy 3D</button><button id="camFull">Full 3D</button><button id="camClassic">Classic</button></span></h4>
   <h4>Slope grid <small>how strong it shows</small></h4>
@@ -4981,7 +4982,12 @@ function aimForClub(i) {
   // wherever you've aimed - instead of being cut back to the pin's distance. Putts still aim at the hole.)
   // (Rhodes, Dec 26 later: but when you pick another club yourself, it keeps the target exactly where
   // you put it - the same spot, not slid out to the new club's 100%)
-  if (S.target && CLUBS[i].kind !== 'putter' && CLUBS[S.clubIdx] && CLUBS[S.clubIdx].kind !== 'putter' && S.mode === 'address' && lie() !== 'tee') {   /* (off the tee only: on the tee a new club goes to its 100%, below) */ S._full100 = false; S.want = Math.hypot(S.target.x - S.ball.x, S.target.y - S.ball.y); return; }
+  // (Jan 1, Rhodes: "changing the club should never change where the club is aimed, unless the club cannot reach")
+  // on the tee too: the target stays put; only if the new club can't get there is it brought back to that club's reach
+  if (S.target && CLUBS[i].kind !== 'putter' && CLUBS[S.clubIdx] && CLUBS[S.clubIdx].kind !== 'putter' && S.mode === 'address') { S._full100 = false;
+    const dx = S.target.x - S.ball.x, dy = S.target.y - S.ball.y, d = Math.hypot(dx, dy) || 1; let reach = 0; try { reach = maxReach(CLUBS[i], true); } catch (e) {}
+    if (reach > 0 && reach < d * 0.995) S.target = { x: S.ball.x + dx / d * reach, y: S.ball.y + dy / d * reach };
+    S.want = Math.hypot(S.target.x - S.ball.x, S.target.y - S.ball.y); return; }
   { const c = CLUBS[i]; if (c.kind !== 'putter' && S.target) { const aim = S.target, dx = aim.x - S.ball.x, dy = aim.y - S.ball.y, d = Math.hypot(dx, dy) || 1, want = c.carry * YD;
       const pin = Math.hypot(COURSE.cup.x - S.ball.x, COURSE.cup.y - S.ball.y);   // (Rhodes: 100%, but never past the pin: the yardage stops at the pin)
       if (want >= pin) { S.target = { x: COURSE.cup.x, y: COURSE.cup.y }; S.want = pin; S._full100 = false; return; }
@@ -5068,7 +5074,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 01:39 AM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 01:46 AM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -6994,10 +7000,13 @@ function drawGolfer3D(x, y, heading, pose, key) {
 
 // the ball: 1.68 in (4.27 cm) = about 3 pixels, a round-ish 3x3 with soft corners and a hint of shade underneath
 // smooth (not pixel) drawing of the ball and its shadow, sized like the old 3-pixel ball
-function ballDisc(x, y, z, alpha = 1) { const r = Math.max(1.6, artS() * 1.55), [sx, sy] = w2s(x, y, z); ctx.save(); ctx.globalAlpha *= alpha;
+// (Jan 1, Rhodes: the ball's size is a setting, and it's the same size in the air as on the ground) Settings > Ball size
+let BALL_K = (() => { try { const v = +localStorage.getItem('golf.ballSize'); return v >= 30 && v <= 160 ? v / 100 : 0.65; } catch (e) { return 0.65; } })();
+const ballR = () => Math.max(1.0, artS() * 1.55 * BALL_K);
+function ballDisc(x, y, z, alpha = 1) { const r = ballR(), [sx, sy] = w2s(x, y, z); ctx.save(); ctx.globalAlpha *= alpha;
   const gr = ctx.createRadialGradient(sx - r * 0.35, sy - r * 1.35, r * 0.15, sx, sy - r, r * 1.05); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#f1f3f0'); gr.addColorStop(1, '#c7ccc6');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy - r, r, 0, 6.2832); ctx.fill(); ctx.restore(); }
-function ballShadow(x, y, alpha = 0.5) { const r = Math.max(1.2, artS() * 1.55), [sx, sy] = w2s(x, y); ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = 'rgb(6,26,8)';
+function ballShadow(x, y, alpha = 0.5) { const r = Math.max(0.9, artS() * 1.55 * BALL_K), [sx, sy] = w2s(x, y); ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = 'rgb(6,26,8)';
   ctx.beginPath(); ctx.ellipse(sx + r * 0.7, sy - r * 0.15, r * 1.25, r * 0.55, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
 const BALL = (() => { const P = pixCanvas(3, 3), w = [255, 255, 255], c = [206, 210, 206], sh = [222, 226, 222];
   for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) P.put(x, y, (x === 1 || y === 1) ? (y === 2 ? sh : w) : c); return P.done(); })();
@@ -7042,18 +7051,20 @@ function drawBall(x, y, z, glow) { if (globalThis.NOPINS) return;
   // higher it goes, so you can read its height from the gap
   const f = S.flight;
   if (f && f.t > 0 && lift >= 0.5) {
-    const hgt = Math.max(0, (f.res.path[Math.min(f.res.path.length - 1, Math.floor(f.t * 30))] || [0, 0, 0])[2] - heightAt(x, y)), grow = 1 + Math.min(0.15, hgt * 0.005), r = Math.max(1.05, s * 0.95) * grow,   /* (Jan 1, Rhodes: much smaller in the air) */ [bx, by] = w2s(x, y, z);
+    const hgt = Math.max(0, (f.res.path[Math.min(f.res.path.length - 1, Math.floor(f.t * 30))] || [0, 0, 0])[2] - heightAt(x, y)), r = ballR(),   /* (the same size as when it lands: Settings > Ball size) */ [bx, by] = w2s(x, y, z);
     // the shadow: thrown down-right by the sun (as the ball's shadow on the ground is), drifting out with height
     { const [gx, gy] = w2s(x, y, flightZ(f)(x, y, heightAt(x, y))), off = Math.min(Math.max(0, gy - by) * 0.3, 60 + r * 4), sr = r * (1.3 + Math.min(1.4, hgt * 0.035)), a = Math.max(0.2, 0.5 / (1 + hgt * 0.05));
       const sx = gx + off, sy = gy + off * 0.28, g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
       g2.addColorStop(0, `rgba(6,22,9,${a.toFixed(3)})`); g2.addColorStop(0.6, `rgba(6,22,9,${(a * 0.55).toFixed(3)})`); g2.addColorStop(1, 'rgba(6,22,9,0)');
       ctx.save(); ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(sx, sy, sr, sr * 0.55, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
-    // the motion blur: where it was a frame and a half ago to where it is now, one soft tapering smear
-    { const p = f.res.path, k = f.t * 30 - 1.5, i0 = Math.max(0, Math.floor(k)), u = Math.max(0, k - i0);
-      if (i0 < p.length - 1) { const A = p[i0], B = p[i0 + 1], tx = A[0] + (B[0] - A[0]) * u, ty = A[1] + (B[1] - A[1]) * u, tz0 = A[2] + (B[2] - A[2]) * u, tz = flightZ(f)(tx, ty, tz0), [ax, ay] = w2s(tx, ty, tz);
-        const ax2 = ax, ay2 = ay - r, bx2 = bx, by2 = by - r, len = Math.hypot(bx2 - ax2, by2 - ay2);
-        if (len > r * 0.6) { const gl = ctx.createLinearGradient(ax2, ay2, bx2, by2); gl.addColorStop(0, 'rgba(240,243,238,0)'); gl.addColorStop(1, 'rgba(240,243,238,0.55)');
-          ctx.save(); ctx.strokeStyle = gl; ctx.lineCap = 'round'; ctx.lineWidth = r * 2; ctx.beginPath(); ctx.moveTo(ax2, ay2);   /* (the blur is the ball's own width) */ ctx.lineTo(bx2, by2); ctx.stroke(); ctx.restore(); } } }
+    // the blur: one smooth streak, the ball's own width, along the last third of a second of its flight, fading out
+    // behind it (drawn as a single stroke, so there are no beads where pieces overlap)
+    { const p = f.res.path, fz = flightZ(f), kN = f.t * 30, k0 = Math.max(0, kN - 10), pts = [];
+      for (let q = k0; q < kN; q += 1) { const i0 = Math.min(p.length - 2, Math.floor(q)), u = q - i0, A = p[i0], B = p[i0 + 1]; if (!A || !B) break; const tx = A[0] + (B[0] - A[0]) * u, ty = A[1] + (B[1] - A[1]) * u, tz = A[2] + (B[2] - A[2]) * u; const [sx2, sy2] = w2s(tx, ty, fz(tx, ty, tz)); pts.push([sx2, sy2 - r]); }
+      pts.push([bx, by - r]);
+      if (pts.length > 2 && Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]) > r * 1.5) { const a0 = pts[0], a1 = pts[pts.length - 1], gl = ctx.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
+        gl.addColorStop(0, 'rgba(240,243,238,0)'); gl.addColorStop(1, 'rgba(240,243,238,0.5)');
+        ctx.save(); ctx.strokeStyle = gl; ctx.lineCap = 'butt'; ctx.lineJoin = 'round'; ctx.lineWidth = r * 2; ctx.beginPath(); pts.forEach((q, j) => j ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.restore(); } }
     // the ball itself, a little larger up high, lit from the upper left
     { const gr = ctx.createRadialGradient(bx - r * 0.35, by - r * 1.35, r * 0.15, bx, by - r, r * 1.05); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#f1f3f0'); gr.addColorStop(1, '#c7ccc6');
       ctx.save(); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bx, by - r, r, 0, 6.2832); ctx.fill(); ctx.restore(); }
@@ -7718,7 +7729,7 @@ function render() {
     const p = S.flight.res.path, k = Math.floor(Math.max(0, S.flight.t) * 30), from = Math.max(0, k - 12);
     if (k > 1 && (S.flight.res.landIdx < 0 || k < S.flight.res.landIdx + 2)) {
       const fz = flightZ(S.flight), pts = p.slice(from, Math.min(k + 1, p.length)).map(q => w2s(q[0], q[1], fz(q[0], q[1], q[2]))); pts.push(w2s(bp.x, bp.y, fz(bp.x, bp.y, bp.z)));
-      { ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 1.3; for (let i = 1; i < pts.length; i++) { ctx.strokeStyle = `rgba(255,255,255,${(0.42 * i / (pts.length - 1)).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); } ctx.restore(); }   // (Jan 1: a thin tracer that fades out behind the ball)
+      void pts;   // (Jan 1, Rhodes: the thin line behind the ball is gone: the ball's own smooth blur is its trail)
     }
   }
   PXL.flush(fxctx);
@@ -8151,11 +8162,14 @@ function drawShape() {
   // (Rhodes, Dec 29) a tap on the pad resets the shot to straight and normal height; drag to shape it
   let down = null, moved = false;
   box.addEventListener('pointerdown', e => {
-    if (S.mode !== 'address' || !CLUBS[S.clubIdx] || CLUBS[S.clubIdx].kind === 'putter') return;
-    down = { x: e.clientX, y: e.clientY }; moved = false; drag = true; box.setPointerCapture(e.pointerId);
+    if (S.mode !== 'address' || !CLUBS[S.clubIdx]) return;
+    down = { x: e.clientX, y: e.clientY, putt: CLUBS[S.clubIdx].kind === 'putter' }; moved = false; drag = true; box.setPointerCapture(e.pointerId);
   });
-  box.addEventListener('pointermove', e => { if (!drag) return; if (!moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) return; moved = true; from(e); });
+  box.addEventListener('pointermove', e => { if (!drag || down.putt) return; if (!moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) return; moved = true; from(e); });
   const up = e => { if (!drag) return; drag = false;
+    // (Jan 1, Rhodes: "allow for tapping the shape pad to reset the shot for putting too") on the green a tap puts the
+    // putt back to the game's own line: at the hole (6 inches past it), the putter kept
+    if (down && down.putt) { if (!moved && e && e.type === 'pointerup') { S.want = null; S.aimSet = false; defaultTarget(); requestProj(false); computeProj(false); updateHUD(); wake(); toast('Putt reset: back on the hole'); } return; }
     if (!moved && e && e.type === 'pointerup') { S.ctrl.side = 0; S.ctrl.height = 0; S.want = null; S.aimSet = false; S.clubManual = false; try { updateLock(); } catch (x) {} defaultTarget(); S.clubIdx = -1; autoClub(); drawShape(); sliderShows.forEach(f => f()); toast(SCRATCH() ? 'Shot and target reset: normal height' : 'Shot and target reset: straight, normal height'); }   /* (Rhodes, Dec 29: a tap resets the shape and the target) */
     requestProj(false); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
@@ -9605,7 +9619,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 01:39 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 01:46 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9668,7 +9682,7 @@ function coopRoster() { let el = document.getElementById('coopRoster'); if (!COO
     const ld = coopLead(); sp.textContent = `Lobby ${COOP.code} · ${COOP.host ? (L.some(inGrp) ? "you're the host" : 'your own round') : (ld ? ld.name || 'Player' : 'your host') + "'s group"}${myT ? ' · you: ' + myT : ''}${L.length ? '' : ' · nobody else here yet'}`; el.appendChild(sp);
     document.body.classList.toggle('coopMember', !COOP.host); if (!COOP.host) { const r = $('#envRO'); if (r) r.textContent = coopCondText(); } }
   for (const o of L) { const sp = document.createElement('span'), dot = document.createElement('b'); dot.textContent = '● '; dot.style.color = o.col; sp.appendChild(dot); sp.style.color = '#fff'; const hn = HOLES[o.hole] ? HOLES[o.hole].n : '?', st = o.card && o.card[o.hole] != null ? o.card[o.hole] : 0;
-    if (o.bld !== 'Jan 01 01:39 AM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
+    if (o.bld !== 'Jan 01 01:46 AM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
     const tp = coopToPar(o); sp.append(`${o.name || 'Player'}${inGrp(o) ? (o.host ? ' (host)' : '') : ' · other group'}${tp ? ' ' + tp : ''}${o.tees && o.course === CUR_ID() ? ' · ' + o.tees : ''} · ` + (o.course !== CUR_ID() ? (COURSE_LABEL[o.course] || o.course) : o.range ? 'on the range' : `hole ${hn}${st ? ' · ' + st + (st === 1 ? ' stroke' : ' strokes') : ' · on the tee'}`)); el.appendChild(sp); }
   const t = document.getElementById('turnTag'), ref = t && t.classList.contains('show') ? t.getBoundingClientRect() : (($('#forPar') && getComputedStyle($('#forPar')).display !== 'none') ? $('#forPar') : $('#info')).getBoundingClientRect();
   el.style.top = Math.round(ref.bottom + 5) + 'px'; el.classList.add('show');
@@ -9762,7 +9776,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 01:39 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 01:46 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -10032,7 +10046,7 @@ function startHole(i, st = null) { if (S._autoPs) psClear();
   PRAC_LIVE = S.station != null; S.rf = []; document.body.classList.toggle('practice', !!S.practice); document.body.classList.toggle('station', S.station != null);
   S.divots = []; S.ghosts = []; playedSinceLoad = true; overview = false; $('#holes').classList.remove('show'); 
   const r1 = holeRot(HOLE(), from.rot); setRot(r1);
-  toTee(); frameShot(true); const to = { x: cam.x, y: cam.y, z: cam.z, rot: r1 }; goal.on = false;
+  toTee(); let r2 = r1; try { computeProj(false); r2 = shotRot(r1); setRot(r2); } catch (e) {} S.userZ = null; TOFF = 0; if (V3D && !EASY3D() && Math.abs(TILT - Math.asin(0.5)) > 0.01) setTilt(Math.asin(0.5)); frameShot(true); const to = { x: cam.x, y: cam.y, z: cam.z, rot: r2 }; goal.on = false;   // (the same view the aim pad's tap gives)
   Object.assign(cam, { x: from.x, y: from.y, z: from.z }); setRot(from.rot);
   const dist = Math.hypot(to.x - from.x, to.y - from.y);
   TRANS = { t: 0, dur: same ? 0.9 : Math.min(2.2, 1.1 + dist / 500), from, to, lift: same ? 0 : Math.min(0.45, dist / 900) };
@@ -10074,6 +10088,9 @@ function midConditions() { $('#mixer').classList.remove('show'); $('#bSound').cl
   pickConditions(re => { if (re) reloadFor(todName(ENV_NEXT()) || 'the new conditions'); else { newWind(false); wake(); toast(ENV.wind === 0 ? 'Wind: calm' : 'Wind: ' + Math.round(ENV.wind * 100) + '%'); } }); }
 $('#bEnvMid').onclick = e => { e.stopPropagation(); midConditions(); };
 $('#bStats').onclick = e => { e.stopPropagation(); openStats(); };
+{ const v = $('#bsV'), show = () => { v.textContent = Math.round(BALL_K * 100) + '%'; }; show();
+  const step = d => e => { e.stopPropagation(); BALL_K = Math.max(0.3, Math.min(1.6, Math.round((BALL_K + d) * 100) / 100)); try { localStorage.setItem('golf.ballSize', String(Math.round(BALL_K * 100))); } catch (x) {} show(); wake(); };
+  $('#bsDn').onclick = step(-0.05); $('#bsUp').onclick = step(0.05); v.onclick = e => { e.stopPropagation(); BALL_K = 0.65; try { localStorage.removeItem('golf.ballSize'); } catch (x) {} show(); wake(); toast('Ball size: normal'); }; }
 $('#bSound').onclick = () => { audioUnlock(); const el = $('#mixer'), on = !el.classList.contains('show'); el.classList.toggle('show', on); $('#bSound').classList.toggle('on', on); if (on) { $('#music').classList.remove('show'); $('#bMusic').classList.remove('on'); } };
 // (Jan 1, Rhodes: "separate the music and volumes to a new button just below the settings button") its own panel:
 // the volumes, what's playing, your playlist, the albums and your songs
@@ -10222,12 +10239,23 @@ document.querySelectorAll('.aimpad').forEach(pad => {
   const end = e => { if (!last) return; last = null; pad.classList.remove('on'); S.aiming = false; const pm = S.padMove; pm.el = null;
     // a quick tap (no slide) is a button: back to your ball and target, the target up the screen and a little east
     if (e && e.type === 'pointerup' && e.timeStamp - (pm.t0 || 0) < 500 && (pm.far || 0) < 14 && S.ball && S.target) {
-      { const r = shotRot(cam.rot); goal.rot = Math.abs(r - cam.rot) > 0.01 ? r : null; } S.userZ = null; TOFF = 0; if (V3D && !EASY3D() && Math.abs(TILT - Math.asin(0.5)) > 0.01) setTilt(Math.asin(0.5)); frameShot(false); wake(); return; }   // (the whole shot: your own pinch zoom and tilt are set aside, which had kept it on the ball)   // (one smooth glide and turn, the same as at address, not a jump)
+      shotView(); return; }   // (the whole shot: your own pinch zoom and tilt are set aside, which had kept it on the ball)   // (one smooth glide and turn, the same as at address, not a jump)
     requestProj(false); };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
 }); $('#club').onclick = openClubs;
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').classList.remove('show'); });
 
+// the shot's own view: the target up the screen, the whole shot framed, your pinch zoom and tilt set aside. The aim
+// pad's tap, a double tap on the course, and the camera bringing you to a new hole all use this same view
+// (Jan 1, Rhodes: "the tap on the aim pad should be where the camera brings you from hole to hole")
+function shotView() { if (!S.ball || !S.target) return; { const r = shotRot(cam.rot); goal.rot = Math.abs(r - cam.rot) > 0.01 ? r : null; } S.userZ = null; TOFF = 0; if (V3D && !EASY3D() && Math.abs(TILT - Math.asin(0.5)) > 0.01) setTilt(Math.asin(0.5)); frameShot(false); wake(); }
+// (Jan 1, Rhodes: "allow for a double tap to zoom in on the shot") two quick taps on the course, close together
+{ let t1 = null; $('#gl') && 0; const cvEl = document.getElementById('world') || document.querySelector('canvas');
+  addEventListener('pointerup', e => { if (S.mode !== 'address' || S.aiming) return; const tg = e.target; if (!tg || tg.tagName !== 'CANVAS' || tg.closest('#dock, #swingWrap, #shapeBox')) { t1 = null; return; }
+    const now = e.timeStamp; if (t1 && now - t1.t < 320 && Math.hypot(e.clientX - t1.x, e.clientY - t1.y) < 30) { const k = t1.keep; t1 = null;
+      if (k) setTimeout(() => { Object.assign(S, { target: { ...k.target }, want: k.want, aimSet: k.aimSet }); if (k.clubIdx !== S.clubIdx) setClub(k.clubIdx); S.target = { ...k.target }; S.want = k.want; computeProj(false); shotView(); }, 0); else shotView(); return; }   // (the two taps never move your aim: it's put back as it was)
+    t1 = { t: now, x: e.clientX, y: e.clientY, keep: tapKeep }; }, true);
+  let tapKeep = null; addEventListener('pointerdown', e => { if (t1 && e.timeStamp - t1.t > 320) t1 = null; if (!t1 && S.target && S.mode === 'address') tapKeep = { target: { ...S.target }, want: S.want, aimSet: S.aimSet, clubIdx: S.clubIdx }; }, true); }
 // small "4x" while the finger holds the screen during a shot (not on a quick tap)
 function drawSpeedBadge() {
   const f = S.flight; if (!f || f.speed <= 1 || !f.hold || performance.now() - f.hold < 160) return;
@@ -10289,7 +10317,7 @@ function frame0(now) { if (BEAMS) BEAMS();
     TRANS.t += dt; const u = Math.min(1, TRANS.t / TRANS.dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, A = TRANS.from, B = TRANS.to;
     cam.x = A.x + (B.x - A.x) * e; cam.y = A.y + (B.y - A.y) * e; cam.z = Math.max(zMin() * 0.8, Math.exp(Math.log(A.z) + (Math.log(B.z) - Math.log(A.z)) * e - TRANS.lift * 1.6 * Math.sin(Math.PI * u)));
     setRot(A.rot + (B.rot - A.rot) * e); showFacing();
-    if (u >= 1) { TRANS = null; Object.assign(cam, { x: B.x, y: B.y, z: B.z }); setRot(B.rot); }
+    if (u >= 1) { TRANS = null; Object.assign(cam, { x: B.x, y: B.y, z: B.z }); setRot(B.rot); if (S.mode === 'address' && S.station == null) setTimeout(shotView, 30); }   // (and it settles exactly on the aim pad's view)
   } else if (goal.on) {
     const k = 1 - Math.exp(-dt * 5);
     cam.x += (goal.x - cam.x) * k; cam.y += (goal.y - cam.y) * k; cam.z += (goal.z - cam.z) * k;
@@ -10611,12 +10639,12 @@ glc.addEventListener('webglcontextrestored', () => { try { const t = +localStora
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
 addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr('line ' + (e.lineno || '?'), e.error || e.message); });
 addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.name === 'NotAllowedError') return; if (r && r.stack && /game|index/.test(r.stack)) showErr('promise', r); });
-window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
+window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 01:39 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 01:46 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10629,10 +10657,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 01 01:39 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 01 01:46 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 01 01:39 AM';
+{ const mine = 'Jan 01 01:46 AM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
