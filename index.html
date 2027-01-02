@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 09:00 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 09:15 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -434,6 +434,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
 @media (max-width:440px){body.arc #mid{height:100px;gap:6px}body.arc #mid #shapeBox{width:96px}body.arc #mid .slider{width:40px}body.arc #mid .aimpad{width:100px;height:100px}body.arc #clubRow{bottom:calc(var(--sb) + 148px);width:188px}}
 #menu{position:fixed;inset:0;display:none;z-index:70;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);overflow:auto}#menu.show{display:block}
 #menu .mIn{max-width:560px;margin:0 auto;padding:calc(var(--st,0px) + 34px) 16px 28px;display:grid;gap:14px}
+#menu #mSet{position:fixed;top:calc(var(--st,0px) + 14px);right:calc(var(--sr,0px) + 14px);z-index:2}#menu .mVer{margin-top:-8px;text-align:center;font:italic 500 12px Fraunces,Georgia,serif;color:var(--dim);opacity:.75}body:has(#menu.show) #mixer{z-index:90}
 #menu .mT{font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;text-align:center;letter-spacing:.5px}#menu .mS{font:italic 500 15px Fraunces,Georgia,serif;color:var(--dim);text-align:center;margin-top:-10px}
 #menu .mList{display:grid;gap:10px}
 #menu .mc{display:grid;grid-template-columns:110px 1fr;grid-template-rows:auto auto 1fr;column-gap:14px;align-items:start;text-align:left;padding:10px;border-radius:18px;border:1.5px solid var(--line);background:rgba(16,32,22,.9);color:#efe7d4}
@@ -5084,7 +5085,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 09:00 PM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 09:15 PM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -6416,12 +6417,13 @@ function fineTree(a, b, Hs) {
 const FAR = { c: null, zr: 2.2, q: 1, ready: false,
   build() {
     if (this.ready || this.busy) return; this.busy = true;
+    if (this.c) { this.c.width = this.c.height = 0; this.c = null; }   // (Jan 1: let the old picture go before making the new one, not hold two: 24 MB each)
     const b = COURSE.world, zr = this.zr, top = 21 * HZ * zr;
     // big enough for the whole course at the way you're facing now
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const mx = (b.x0 + b.x1) / 2, my = (b.y0 + b.y1) / 2;
     for (const [px, py] of [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]]) { const [u, v] = toUV(px - mx, py - my); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
     const LW = Math.ceil((u1 - u0) * zr), LH = Math.ceil((v1 - v0) * ISO * zr + top * 2); this.rot = cam.rot;
-    const q = Math.min(this.q, Math.sqrt(6e6 / (LW * LH)), 4096 / LW, 4096 / LH);   // (Dec 31: never bigger than a phone can hold: Pebble's was 7157 x 3724, 107 MB, over iPhone's canvas limit)
+    const q = Math.min(this.q, Math.sqrt((SAVER ? 3e6 : 6e6) / (LW * LH)), 4096 / LW, 4096 / LH);   // (Dec 31: never bigger than a phone can hold: Pebble's was 7157 x 3724, 107 MB, over iPhone's canvas limit)
     const c = document.createElement('canvas'); c.width = Math.ceil(LW * q); c.height = Math.ceil(LH * q); const g = c.getContext('2d');
     const keep = { x: cam.x, y: cam.y, z: cam.z, W, H, D: DPR2, ctx };
     this.cx = (b.x0 + b.x1) / 2; this.cy = (b.y0 + b.y1) / 2 + top / (ISO * zr) * 0; this.LW = LW; this.LH = LH;
@@ -9342,8 +9344,12 @@ function closeCard(quiet) { const fin = !!cardFinal; cardFinal = null; $('#card'
 const THUMB_IDS = ['augusta', 'disney', 'eagle', 'laguna', 'magnolia', 'palm', 'peacock', 'pebble', 'riviera', 'sanjuan', 'santamaria', 'sawgrass', 'torrey', 'turtle', 'wolf'], THUMB_URL = {};
 const BLANK_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function thumbSrc(id) { return THUMB_URL[id] || BLANK_IMG; }
-(() => { const im = new Image(); im.onload = () => { for (let k = 0; k < THUMB_IDS.length; k++) { const c = document.createElement('canvas'); c.width = 900; c.height = 420; c.getContext('2d').drawImage(im, 0, k * 420, 900, 420, 0, 0, 900, 420);
-    THUMB_URL[THUMB_IDS[k]] = c.toDataURL('image/jpeg', 0.9); }
+// (Jan 1, Rhodes' Dec 29 recording: the app went black and restarted while scrolling the menu, a memory shutdown by the
+// phone. This made 15 canvases, one per picture, kept for good: about 23 MB on top of the course behind the menu.
+// Now one canvas is used for all of them and freed at the end, and the big sheet is let go.)
+(() => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 900; c.height = 420; const g = c.getContext('2d');
+  for (let k = 0; k < THUMB_IDS.length; k++) { g.clearRect(0, 0, 900, 420); g.drawImage(im, 0, k * 420, 900, 420, 0, 0, 900, 420); THUMB_URL[THUMB_IDS[k]] = c.toDataURL('image/jpeg', 0.9); }
+  c.width = c.height = 0; im.onload = null; im.src = BLANK_IMG;
   document.querySelectorAll('img[data-th]').forEach(e => { const u = THUMB_URL[e.dataset.th]; if (u) e.src = u; }); };
   setTimeout(() => { im.src = 'img/thumbs.jpg?v=' + THUMB_V; }, 0); })();
 const THUMB_V = '0101e';   // (bumped every time the course pictures are made again)
@@ -9646,7 +9652,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 09:00 PM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 09:15 PM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9806,7 +9812,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 09:00 PM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 09:15 PM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -9822,10 +9828,11 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
 setTimeout(() => { let c = null; try { c = localStorage.getItem('golf.coop'); } catch (e) {} if (c) coopStart(c, false, true); }, 1500);
 function showMenu() { let el = document.getElementById('menu'); if (!el) { el = document.createElement('div'); el.id = 'menu'; document.body.appendChild(el); }
   const list = MENU_COURSES.filter(id => COURSES.some(c => c[0] === id));
-  el.innerHTML = `<div class="mIn"><div class="mT">Striped Golf</div><div class="mS">Choose a course</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
+  // (Jan 1, Rhodes) Settings and the game's version on the main menu too
+  el.innerHTML = `<button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Striped Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 01 09:15 PM</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
     return `<button class="mc" data-c="${id}"><img data-th="${id}" src="${thumbSrc(id)}" alt=""><span class="mcTx"><b>${name}</b><small>${sub}${COURSE_TOWN[id] ? ' · ' + COURSE_TOWN[id] : ''}</small>${r ? `<i>Round in progress · ${r.tot} stroke${r.tot === 1 ? '' : 's'}</i>` : id === COURSE_ID || (id === 'disney' && DS) ? '<i>Last played</i>' : ''}</span></button>`; }).join('') + `</div></div>`;
   el.classList.add('show'); if (COOP.code) coopMenuTags();
-  el.onclick = e => { e.stopPropagation(); if (e.target.closest('#mCoop')) { coopPanel(); return; } const b = e.target.closest('button[data-c]'); if (b) pickCourse(b.dataset.c); }; }
+  el.onclick = e => { e.stopPropagation(); if (e.target.closest('#mSet')) { $('#bSound').onclick(); return; } if (e.target.closest('#mCoop')) { coopPanel(); return; } const b = e.target.closest('button[data-c]'); if (b) pickCourse(b.dataset.c); }; }
 function pickCourse(id0, sub, chosen) {
   let el = document.getElementById('mPick'); if (!el) { el = document.createElement('div'); el.id = 'mPick'; document.body.appendChild(el); }
   // Disney: first, which course (the two side by side, with their pictures); then the tees and the round
@@ -10145,7 +10152,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 // keep in Files or send to yourself; Load a backup puts it back (rounds are added to what's here, nothing is lost).
 // Songs you added yourself aren't in it (too big); they're kept in your account when you're signed in
 { const msg = () => $('#bkMsg');
-  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Striped Golf', made, version: 'Jan 01 09:00 PM', data: o }; };
+  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Striped Golf', made, version: 'Jan 01 09:15 PM', data: o }; };
   $('#bkOut').onclick = async e => { e.stopPropagation(); const p = pack(), n = Object.keys(p.data).length, d = new Date();
     const name = `Striped Golf backup ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     const file = new File([JSON.stringify(p)], name, { type: 'application/json' });
@@ -10719,7 +10726,7 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 09:00 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 09:15 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10732,10 +10739,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 01 09:00 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 01 09:15 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 01 09:00 PM';
+{ const mine = 'Jan 01 09:15 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
