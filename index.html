@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 02:00 AM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 07:18 PM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -326,7 +326,7 @@ body.clean .side{opacity:1}
 #doneCard{display:block;margin:0 auto 14px;padding:7px 18px;border-radius:999px;border:1.5px solid rgba(217,180,90,.7);background:rgba(217,180,90,.12);color:#efe7d4;font:italic 700 15px Fraunces,Georgia,serif}
 #doneRedo{display:block;margin:-4px auto 12px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:#efe7d4;font:italic 600 14px Fraunces,Georgia,serif}#doneReplay{display:block;margin:4px auto 12px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(239,231,212,.08);color:#efe7d4;font:italic 600 14px Fraunces,Georgia,serif}
 #revL{display:flex;flex-direction:row;gap:8px;justify-content:center;align-items:center}#revCv{width:100px;height:56px;border-radius:8px;background:#16301f}#revFace{width:100px;height:56px;border-radius:8px;background:#16301f}
-#coopRoster{position:fixed;left:50%;transform:translateX(-50%);z-index:8;display:none;gap:10px;padding:2px 10px;border-radius:999px;background:rgba(10,21,15,.65);font:italic 600 12px Fraunces,Georgia,serif;pointer-events:none;white-space:nowrap}#coopRoster.show{display:flex}
+#coopRoster{position:fixed;z-index:8;display:none;flex-direction:column;gap:2px;min-width:96px;padding:6px 10px;border-radius:12px;background:rgba(10,21,15,.55);font:italic 600 14px/1.25 Fraunces,Georgia,serif;color:#fff;pointer-events:none}#coopRoster div{display:flex;justify-content:space-between;gap:14px}#coopRoster b{font-style:normal;font-weight:700}#coopRoster.show{display:flex}
 body.notTurn #swingWrap,body.notTurn #dock .swing{opacity:.45}
 body.coopMember #cardEnv,body.coopMember #cardNew,body.coopMember .envHost,body.coopMember #home [data-k=env],body.coopMember #home [data-k=new],body.coopMember #holes .pinRow{display:none!important}.envMem{display:none}body.coopMember .envMem{display:block}
 #turnTag{pointer-events:auto;cursor:pointer;position:fixed;left:50%;transform:translateX(-50%);z-index:8;max-width:90vw;text-align:center;display:none;padding:3px 12px;border-radius:999px;background:rgba(10,21,15,.8);border:1px solid var(--line);font:italic 700 15px Fraunces,Georgia,serif;pointer-events:none}#turnTag.show{display:block}
@@ -522,6 +522,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
 <div id="holes"></div>
 <div id="mixer" role="dialog" aria-label="Sound">
   <h3>Settings</h3>
+  <h4 id="lobbyRow" style="display:none">Lobby <small>the code your friends type to join</small><b id="lobbyCode" style="font:700 18px Inter,system-ui,sans-serif;letter-spacing:.12em;color:#d9b45a"></b></h4>
   <h4>Stats <small>scoring, fairways, greens, putts and drives on this course</small><span class="lay"><button id="bStats">Show</button></span></h4>
   <h4 class="envHost">Conditions <small>time of day, sky and wind, changed mid-round; you stay where you are</small><span class="lay"><button id="bEnvMid">Change</button></span></h4><h4 class="envMem">Conditions <small id="envRO"></small></h4>
   <h4>Play together <small>a round or the range, each on your own phone</small><span class="lay"><button id="bCoop">Open</button></span></h4>
@@ -5075,7 +5076,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 02:00 AM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 07:18 PM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -5598,9 +5599,6 @@ function shotSound(club, pct, lieName) {
   const v = Math.max(0.35, Math.min(1, 0.35 + 0.65 * pct));
   if (club.kind === 'putter') return playSfx('putt', Math.max(0.25, Math.min(1, 0.3 + 0.9 * pct)));
   if (lieName === 'sand') return playSfx('bunker', v);
-  // (Jan 1, Rhodes: "the smash sound is the sound of the driver smashing a big drive") a flushed drive, or one swung at
-  // full power or more, is his Smash; other drives keep the usual driver sound
-  if (club.id === 'D' && (pureDrive(S.lastStrike) || pct >= 1) && SFX.buf.sock) return playSfx('sock', 1);
   if (club.id === 'D' && pureDrive(S.lastStrike) && SFX.buf.pure) return playSfx('pure', 1);   // a flushed drive: its own ring
   if (club.kind === 'wood' && club.id !== 'H') return playSfx('driver', v);
   if (pct < 0.55 && (club.kind === 'wedge' || club.kind === 'iron')) return playSfx('chip', Math.max(0.35, v));
@@ -6771,7 +6769,8 @@ function drawStake(k) { blit(STAKE, k.x, k.y, 0); }
 // a bridge: its shadow on the water, the deck's edge, a grey concrete deck with joints, and pale railings with posts every 2 m (as in the aerial pictures)
 // "What a Sock!": a big gold shout across the screen for a shot carried more than 320 yards
 // (Dec 31, Rhodes: swapped) the big shout for a carry over 320 yards now says "Slammin' Sammy!", and it plays his cheer
-function sock() { const el = document.createElement('div'); el.textContent = "Slammin' Sammy!";
+// (Jan 1, Rhodes: the Smash sound goes only with "What a Sock!" and "Slammin' Sammy!")
+function sock() { playSfx('sock', 1); const el = document.createElement('div'); el.textContent = "Slammin' Sammy!";
   el.style.cssText = 'position:fixed;left:0;right:0;top:32%;z-index:120;text-align:center;pointer-events:none;font:italic 800 clamp(40px,11vw,74px) Fraunces,Georgia,serif;color:#ffd965;text-shadow:0 3px 0 #6b4a0c,0 0 24px rgba(255,200,80,.55),0 8px 24px rgba(0,0,0,.6);transform:scale(.6) rotate(-6deg);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s ease';
   document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'scale(1) rotate(-6deg)'; }));
   setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'scale(1.15) rotate(-6deg)'; setTimeout(() => el.remove(), 400); }, 2400); }
@@ -8368,7 +8367,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; placeToast();
 // after the message (the start of a hole), so the two never sit on each other; with other players, under their list too)
 function placeToast() { const t = $('#toast'), fp = $('#forPar'), I = $('#info').getBoundingClientRect(); let top = I.bottom + 52;
   if (fp && getComputedStyle(fp).display !== 'none') top = Math.max(top, fp.getBoundingClientRect().bottom + 10);
-  try { const el = document.getElementById('coopRoster'); if (COOP.code && el && el.classList.contains('show')) top = Math.max(top, el.getBoundingClientRect().bottom + 8); } catch (e) {}
+
   t.style.top = Math.round(top) + 'px'; }
 const soon = (what, step) => () => toast(`${what} comes in step ${step}`);
 // ---------------- the swing (right-handed) ----------------
@@ -8660,6 +8659,7 @@ function showReview(final) {
   // that flies dead straight. Putts get no words at all unless they're impressive: a long one holed (20 ft or more) or a
   // long lag (40 ft or more) left within 3 ft. A short chip that ends close isn't anything special: the usual words.
   const [word, gold] = shotWord(s, r, allG, perfect, final);
+  if (word === 'What a Sock!' && !s.sockSnd) { s.sockSnd = true; playSfx('sock', 1); }   // (the Smash sound, with the words)
   const RT = $('#revTxt'), key = s.t0 || s.pct + ':' + s.dphi, again = RT.dataset.k === String(key) && RT.dataset.w === String(word); RT.dataset.k = String(key); RT.dataset.w = String(word);
   // (Rhodes: just the words, a little bigger than the stats, no banner; and every stat flashes)
   RT.innerHTML = (word ? `<div class="gsT${gold ? ' st' : ''}">${word}</div>` : '') + rows.map(r => `<div class="r">${r.replace(/<span class="d">· /g, '<span class="d">')}</div>`).join('');
@@ -9530,7 +9530,8 @@ async function coopDb() { if (COOP.db && COOP.uid) return true; try { if (!windo
     const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return false; const id = await user.id(); if (!id) return false;
     COOP.db = db; COOP.uid = id; return true; } catch (e) { return false; } }
 const coopCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
-function coopColor(uid) { const ids = [String(COOP.uid || 'me'), ...[...COOP.others.keys()].map(String)].sort(), i = ids.indexOf(String(uid)); if (i >= 0) return COOP.colors[i % COOP.colors.length];
+function coopColor(uid) { return '#ffffff';   // (Jan 1, Rhodes: no colors for players: everyone white)
+   const ids = [String(COOP.uid || 'me'), ...[...COOP.others.keys()].map(String)].sort(), i = ids.indexOf(String(uid)); if (i >= 0) return COOP.colors[i % COOP.colors.length];
   let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COOP.colors[h % COOP.colors.length]; }   // (each player in the lobby a different color, up to six)
 // (Dec 26, v2) Live: everyone in a game joins a live room named for its code, and keeps their state in their
 // "presence" there (name, ball, aim, card, last shot): it reaches the others within a frame or two, and it works for
@@ -9568,6 +9569,9 @@ function coopSyncCourse() { if (!COOP.code || !COOP.grp) return; let lead = coop
       toast(`${lead.name || 'The host'} set the time and sky: matching them…`); setTimeout(() => reloadFor('conditions'), 1200); return; } }
   if (lead.host && lead.env && lead.env.wind != null && lead.env.wind !== ENV.wind) { ENV.wind = lead.env.wind; try { const e0 = JSON.parse(localStorage.getItem('golf.env.' + COURSE_ID) || '{}') || {}; __lsSet0('golf.env.' + COURSE_ID, JSON.stringify({ ...e0, wind: ENV.wind })); } catch (e) {} newWind(false); requestProj(false); toast(`${lead.name || 'The host'} set the wind: ${ENV.wind === 0 ? 'calm' : Math.round(ENV.wind * 100) + '%'}`); }
   if (lead.pin && lead.pin !== PIN) { applyPin(lead.pin); PPLANE = null; requestProj(false); toast(`Pins set to match ${lead.name || 'the others'} (pin ${lead.pin})`); }
+  // (Jan 1, Rhodes: "we were all on the same green and the pins got off... every player needs to share the same pin
+  // locations") on the hole you and the host are both playing, the host's own cup is the cup, exactly
+  if (lead.cup && lead.hole === S.hole && HOLE() && lead.course === CUR_ID()) { const c = HOLE().cup; if (Math.hypot(c.x - lead.cup[0], c.y - lead.cup[1]) > 0.05) { c.x = lead.cup[0]; c.y = lead.cup[1]; PPLANE = null; requestProj(false); wake(); } }
   if (lead.wind && lead.wind.seed != null) { let cur = null; try { cur = JSON.parse(localStorage.getItem(WIND_KEY) || 'null'); } catch (e) {}
     if (!cur || cur.seed !== lead.wind.seed || Math.abs((cur.mph || 0) - lead.wind.mph) > 0.01 || Math.abs((cur.a || 0) - lead.wind.a) > 0.001) { try { __lsSet0(WIND_KEY, JSON.stringify(lead.wind)); } catch (e) {} newWind(false); requestProj(false); } } }
 // the main menu: on each course's picture, who from your lobby is playing there
@@ -9634,11 +9638,12 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 02:00 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 07:18 PM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
-    tees: PG_TEES && PG_TEES[PG_TEE] ? PG_TEES[PG_TEE].name : '', pin: PIN, wind: (() => { try { const w = JSON.parse(localStorage.getItem(WIND_KEY) || 'null'); return w && w.seed != null ? w : null; } catch (e) { return null; } })(), hd: !!(card.holes[S.hole] && card.holes[S.hole].done), proj: coopProj(), env: { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind } }; }
+    tees: PG_TEES && PG_TEES[PG_TEE] ? PG_TEES[PG_TEE].name : '', pin: PIN, wind: (() => { try { const w = JSON.parse(localStorage.getItem(WIND_KEY) || 'null'); return w && w.seed != null ? w : null; } catch (e) { return null; } })(), hd: !!(card.holes[S.hole] && card.holes[S.hole].done), proj: coopProj(), env: { tod: ENV.tod, sky: ENV.sky, wind: ENV.wind },
+    cup: HOLE() ? [+HOLE().cup.x.toFixed(2), +HOLE().cup.y.toFixed(2)] : null, dc: HOLE() ? +Math.hypot(S.ball.x - HOLE().cup.x, S.ball.y - HOLE().cup.y).toFixed(2) : null }; }
 // your planned flight, thinned out, so whoever's waiting can watch where you're about to hit it
 function coopProj() { if (S.mode !== 'address' || !S.proj || !S.proj.path) return null; const sh = projShape(S.proj); if (!sh || !sh.air || sh.air.length < 5) return null;
   // (the planned flight is one exact curve - start, end, a sideways bend and a peak height - so those few numbers are
@@ -9655,7 +9660,7 @@ function coopArc(pj) { if (!pj || !pj.a) return null; const A = pj.a, B = pj.b, 
 function coopTurn() { if (!COOP.code || S.station != null || S.practice) return null; if (S.turnSkip && S.turnSkip.h === S.hole && S.turnSkip.s === ((card.holes[S.hole] || {}).s || 0)) return null; const cup = HOLE().cup, list = [], h = S.hole;
   const myCard = HOLES.map((x, i) => card.holes[i] ? card.holes[i].s : null), meDone = !!(card.holes[h] && card.holes[h].done);
   if (!meDone) list.push({ me: true, name: PLAYER, d: Math.hypot(S.ball.x - cup.x, S.ball.y - cup.y), fly: !!S.flight || S.mode === 'flight', card: myCard });
-  for (const o of COOP.others.values()) { if (!inGrp(o) || o.range || o.hole !== h || o.hd || !isFinite(o.x)) continue; list.push({ me: false, o, name: o.name || 'Player', col: o.col, d: Math.hypot(o.x - cup.x, o.y - cup.y), fly: !!o.fl || o.mode === 'flight', card: o.card || [] }); }
+  for (const o of COOP.others.values()) { if (!inGrp(o) || o.range || o.hole !== h || o.hd || !isFinite(o.x)) continue; list.push({ me: false, o, name: o.name || 'Player', col: o.col, d: o.dc != null && o.hole === h ? o.dc : Math.hypot(o.x - cup.x, o.y - cup.y), fly: !!o.fl || o.mode === 'flight', card: o.card || [] }); }
   if (list.length < 2) return null; const f = list.find(p => p.fly); if (f) return f;
   // on the tee (nobody has hit on this hole yet): the honor - whoever won the last hole goes first (the best score on
   // the hole before; a tie looks further back). Everyone works it out from the same scores, so all phones agree.
@@ -9690,18 +9695,20 @@ document.addEventListener('click', e => { const t = e.target && e.target.closest
 // who else is in the game and where they are, always on screen while you play together
 // a player's score to par so far (finished holes), written like yours: 1-, E, 2+
 function coopToPar(o) { if (!o.card || o.course !== CUR_ID()) return ''; let d = 0, n = 0; o.card.forEach((v, i) => { if (v == null || !HOLES[i]) return; if (i === o.hole && !o.hd) return; d += v - HOLES[i].par; n++; }); return n ? toPar(d) : ''; }
-function coopRoster() { let el = document.getElementById('coopRoster'); if (!COOP.code || document.body.classList.contains('home')) { if (el) el.classList.remove('show'); return; }
+// (Jan 1, Rhodes: "that banner with the lobby info and player info is way too big") gone: the lobby code is in
+// Settings, and your group is a short list of names with their scores, white, by the left-hand buttons above the clubs
+function coopRoster() { let el = document.getElementById('coopRoster'); const rc = document.getElementById('lobbyRow');
+  if (rc) { rc.style.display = COOP.code ? '' : 'none'; const c = document.getElementById('lobbyCode'); if (c) c.textContent = COOP.code || ''; }
+  if (!COOP.code || document.body.classList.contains('home')) { if (el) el.classList.remove('show'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'coopRoster'; document.body.appendChild(el); }
-  const L = [...COOP.others.values()]; el.innerHTML = '';
-  { const sp = document.createElement('span'), h = L.find(o => o.host); sp.style.color = '#d9b45a'; const myT = PG_TEES && PG_TEES[PG_TEE] ? PG_TEES[PG_TEE].name + ' tees' : '';
-    const ld = coopLead(); sp.textContent = `Lobby ${COOP.code} · ${COOP.host ? (L.some(inGrp) ? "you're the host" : 'your own round') : (ld ? ld.name || 'Player' : 'your host') + "'s group"}${myT ? ' · you: ' + myT : ''}${L.length ? '' : ' · nobody else here yet'}`; el.appendChild(sp);
-    document.body.classList.toggle('coopMember', !COOP.host); if (!COOP.host) { const r = $('#envRO'); if (r) r.textContent = coopCondText(); } }
-  for (const o of L) { const sp = document.createElement('span'), dot = document.createElement('b'); dot.textContent = '● '; dot.style.color = o.col; sp.appendChild(dot); sp.style.color = '#fff'; const hn = HOLES[o.hole] ? HOLES[o.hole].n : '?', st = o.card && o.card[o.hole] != null ? o.card[o.hole] : 0;
-    if (o.bld !== 'Jan 01 02:00 AM') { const w = document.createElement('i'); w.style.color = '#ff9a8a'; w.textContent = ' (old version: needs to update) '; sp.appendChild(w); }
-    const tp = coopToPar(o); sp.append(`${o.name || 'Player'}${inGrp(o) ? (o.host ? ' (host)' : '') : ' · other group'}${tp ? ' ' + tp : ''}${o.tees && o.course === CUR_ID() ? ' · ' + o.tees : ''} · ` + (o.course !== CUR_ID() ? (COURSE_LABEL[o.course] || o.course) : o.range ? 'on the range' : `hole ${hn}${st ? ' · ' + st + (st === 1 ? ' stroke' : ' strokes') : ' · on the tee'}`)); el.appendChild(sp); }
-  const t = document.getElementById('turnTag'), ref = t && t.classList.contains('show') ? t.getBoundingClientRect() : (($('#forPar') && getComputedStyle($('#forPar')).display !== 'none') ? $('#forPar') : $('#info')).getBoundingClientRect();
-  el.style.top = Math.round(ref.bottom + 5) + 'px'; el.classList.add('show');
-  placeToast(); }   // (messages like 'Hole 4 · Par 3' go under the turn tag and the players, never stacked on them)
+  document.body.classList.toggle('coopMember', !COOP.host); if (!COOP.host) { const r = $('#envRO'); if (r) r.textContent = coopCondText(); }
+  const L = [...COOP.others.values()].filter(inGrp); if (!L.length) { el.classList.remove('show'); return; }
+  const myTp = (() => { let d = 0, n = 0; HOLES.forEach((h, i) => { const x = card.holes[i]; if (!x || !x.s) return; if (i === S.hole && !x.done) return; d += x.s - h.par; n++; }); return n ? toPar(d) : 'E'; })();
+  const rows = [[PLAYER, myTp], ...L.map(o => [o.name || 'Player', coopToPar(o) || 'E'])];
+  el.innerHTML = rows.map(([n, t]) => `<div><span>${escH(String(n).slice(0, 12))}</span><b>${escH(t)}</b></div>`).join('');
+  const lc = $('#left').getBoundingClientRect(), cr = ($('#shapeChip') && $('#shapeChip').offsetParent ? $('#shapeChip') : $('#clubRow')).getBoundingClientRect();
+  el.style.left = Math.round((lc.width ? lc.right : 8) + 12) + 'px'; el.style.top = Math.max(80, Math.round(cr.top - 10 - el.offsetHeight)) + 'px'; el.classList.add('show');
+  placeToast(); }
 setInterval(coopRoster, 500);
 function coopPush(now) { if (!COOP.code || document.hidden) return; let me = JSON.parse(JSON.stringify(coopMe()));   // (plain JSON only: a stray NaN would get the whole update refused)
   if (JSON.stringify(me).length > 3600) me.proj = null; if (JSON.stringify(me).length > 3600 && me.shot) me.shot = { ...me.shot, pts: me.shot.pts.filter((p, i) => i % 2 === 0 || i === me.shot.pts.length - 1) };
@@ -9747,30 +9754,30 @@ function coopAims() { if (!COOP.code) return; const tn = coopTurn(); for (const 
     ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(bx, by, 7, 7 * ISO, 0, 0, 6.2832); ctx.stroke(); ctx.restore(); } }
 function coopObjs(objs) { if (!COOP.code) return;
   for (const o of COOP.others.values()) { if (o.fl || o.course !== CUR_ID()) continue; if (!isFinite(o.x)) continue; objs.push({ x: o.x, y: o.y, f: () => coopBall(o, o.x, o.y, 0) }); } }
-function coopBall(o, x, y, z, noName) { const [sx, sy0] = w2s(x, y, z), r = Math.max(1.6, artS() * 1.55), sy = sy0 - r;
+function coopBall(o, x, y, z, noName) { const [sx, sy0] = w2s(x, y, z), r = ballR(), sy = sy0 - r;
   // a real golf ball, the same as yours (its shadow under it in the air, or beside it on the ground), with a thin ring in
   // the player's color so you can tell whose it is
   ctx.save(); if (z * HZ * ART >= 1) { const [gx, gy] = w2s(x, y, 0), sz = Math.max(3, artS() * 3); ctx.fillStyle = 'rgba(8,24,10,.55)'; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(gx, gy, Math.max(1.6, sz * 0.5), Math.max(0.9, sz * 0.25), 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
   else ballShadow(x, y, 0.5);
-  ballDisc(x, y, z); ctx.strokeStyle = o.col; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(sx, sy, r + 1.6, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
-  if (!noName) { ctx.font = 'italic 600 11px Fraunces, Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.globalAlpha = 0.85; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,21,15,.8)'; ctx.fillStyle = '#fff';   // (white, small, under the ball: never over a shot line above it)
-    const nm = String(o.name || 'Player').slice(0, 14); ctx.strokeText(nm, sx, sy0 + 4); ctx.fillText(nm, sx, sy0 + 4); }
+  ballDisc(x, y, z);   // (Jan 1, Rhodes: no colored ring; just the player's name over the ball, in the air too)
+  { ctx.font = 'italic 600 11px Fraunces, Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.globalAlpha = 0.85; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,21,15,.8)'; ctx.fillStyle = '#fff';   // (white, small, under the ball: never over a shot line above it)
+    const nm = String(o.name || 'Player').slice(0, 14); ctx.strokeText(nm, sx, sy - r - 3); ctx.fillText(nm, sx, sy - r - 3); }
   ctx.restore(); }
 function coopAt(P, idx) { let k = 1; while (k < P.length - 1 && P[k][3] < idx) k++; const a = P[k - 1], b = P[k], u = b[3] > a[3] ? Math.max(0, Math.min(1, (idx - a[3]) / (b[3] - a[3]))) : 1;
   const p0 = P[Math.max(0, k - 2)], p3 = P[Math.min(P.length - 1, k + 1)], cr = (q0, q1, q2, q3) => 0.5 * (2 * q1 + (-q0 + q2) * u + (2 * q0 - 5 * q1 + 4 * q2 - q3) * u * u + (-q0 + 3 * q1 - 3 * q2 + q3) * u * u * u);
   return [cr(p0[0], a[0], b[0], p3[0]), cr(p0[1], a[1], b[1], p3[1]), cr(p0[2], a[2], b[2], p3[2])]; }   // (a smooth curve through the points, not straight pieces)
 function drawCoopFlights() { if (!COOP.code) return; let any = false; const now = performance.now();
   for (const o of COOP.others.values()) { const f = o.fl; if (!f || !f.pts || f.pts.length < 2 || o.course !== CUR_ID()) { o.fl = null; continue; }
-    const P = f.pts, last = P[P.length - 1][3], li = (o.shot && o.shot.land > 0) ? Math.min(o.shot.land, last) : last;
+    const P = f.pts, last = P[P.length - 1][3], li = last;   // (Jan 1, Rhodes: the whole shot, flight, bounce and roll, at normal speed)
     // the ball always moves on smoothly, a moment behind if need be: it plays at the normal pace and speeds up gently
     // (never jumps) when their own ball is further along - say they sped it up - or once it has landed on their phone
     const dt = Math.min(0.1, Math.max(0, (now - (f.at || now)) / 1000)); f.at = now; if (f.idx == null) f.idx = 0;
     const theirs = o.fi != null ? o.fi + Math.min(0.5, (now - (o.fiAt || now)) / 1000) * 30 : (o.mode === 'flight' ? f.idx : li);
-    const want = 1 + Math.max(0, Math.min(6, (theirs - f.idx) / 12)); f.rate = f.rate == null ? want : f.rate + (want - f.rate) * Math.min(1, dt * 4);
+    void theirs; const want = 1; f.rate = 1;   // (real time: a little behind theirs, never sped up into a quick zoom)
     f.idx += dt * 30 * f.rate;
-    if (f.idx >= li) { o.fl = null; continue; }   // (just the flight: once it's down, the ball sits where it stopped; the roll isn't shown)
+    if (f.idx >= li) { o.fl = null; continue; }
     any = true; const [x, y, z] = coopAt(P, f.idx), zr = f.zr || (f.zr = zRef(P[0], coopAt(P, li)));
-    coopBall(o, x, y, zr(x, y, z), true); }
+    coopBall(o, x, y, zr(x, y, z)); }
   COOP.anim = any; }
 // choosing a group: every host in the lobby with who's playing with them, or your own round
 function coopChoose(first) { let el = document.getElementById('coop'); if (!el) { el = document.createElement('div'); el.id = 'coop'; document.body.appendChild(el); }
@@ -9791,7 +9798,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 02:00 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 07:18 PM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -10654,12 +10661,12 @@ glc.addEventListener('webglcontextrestored', () => { try { const t = +localStora
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
 addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr('line ' + (e.lineno || '?'), e.error || e.message); });
 addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.name === 'NotAllowedError') return; if (r && r.stack && /game|index/.test(r.stack)) showErr('promise', r); });
-window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
+window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), applyPin, coopPush, get PIN() { return PIN; }, get COOP() { return COOP; }, get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 02:00 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 07:18 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10672,10 +10679,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 01 02:00 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 01 07:18 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 01 02:00 AM';
+{ const mine = 'Jan 01 07:18 PM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
