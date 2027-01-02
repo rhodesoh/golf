@@ -9,7 +9,7 @@
 //    with no signal the pictures and sounds were missing.
 // On first install the course pictures and all the sound effects are fetched straight away, so every course opens
 // with no signal, even one you haven't played yet.
-const CACHE = 'striped-Jan020113AM', KEEP = 'striped-keep';
+const CACHE = 'striped-Jan020124AM', KEEP = 'striped-keep';
 const PAGE = new URL('./', self.registration.scope).href;
 const CORE = ['shim.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'sounds/birds.mp3', 'sounds/bunker.mp3', 'sounds/chip.mp3', 'sounds/driver.mp3', 'sounds/iron.mp3', 'sounds/land.mp3', 'sounds/putt.mp3', 'sounds/waves.mp3', 'sounds/sock.mp3?v=3',
