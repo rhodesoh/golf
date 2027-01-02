@@ -9,7 +9,7 @@
 //    with no signal the pictures and sounds were missing.
 // On first install the course pictures and all the sound effects are fetched straight away, so every course opens
 // with no signal, even one you haven't played yet.
-const CACHE = 'striped-Jan010915PM', KEEP = 'striped-keep';
+const CACHE = 'striped-Jan021205AM', KEEP = 'striped-keep';
 const PAGE = new URL('./', self.registration.scope).href;
 const CORE = ['shim.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'sounds/birds.mp3', 'sounds/bunker.mp3', 'sounds/chip.mp3', 'sounds/driver.mp3', 'sounds/iron.mp3', 'sounds/land.mp3', 'sounds/putt.mp3', 'sounds/waves.mp3', 'sounds/sock.mp3?v=3',
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate' || (sameSite && (url.pathname.endsWith('/index.html') || url.href.split('?')[0] === PAGE))) {
     if (url.searchParams.has('v')) { e.respondWith(fresh(req, PAGE).catch(() => anyPage())); return; }   // (tapped "update": the newest)
     e.respondWith((async () => { const hit = await anyPage(); if (hit) return hit; const net = await fresh(req, PAGE).catch(() => null);
-      return net || new Response('<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1710;color:#efe7d4;font:italic 600 18px Georgia,serif;text-align:center;padding:24px">Striped Golf needs a connection the very first time it opens. After that it plays with no signal.</body>', { status: 503, headers: { 'Content-Type': 'text/html' } }); })());
+      return net || new Response('<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1710;color:#efe7d4;font:italic 600 18px Georgia,serif;text-align:center;padding:24px">Golf needs a connection the very first time it opens. After that it plays with no signal.</body>', { status: 503, headers: { 'Content-Type': 'text/html' } }); })());
     return; }
   // the account service's code, the fonts, and the game's own pictures and sounds: kept for good once fetched
   const keep = sameSite || /(^|\.)gstatic\.com$/.test(url.hostname) || url.hostname === 'fonts.googleapis.com';

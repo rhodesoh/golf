@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Striped!"><meta name="theme-color" content="#0b1710"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><script>window.GOLF_FIREBASE = {"apiKey": "AIzaSyBhEVHGq0nZe0pzdRqnbenHbqui8IO01sQ", "authDomain": "golf-bd45e.firebaseapp.com", "projectId": "golf-bd45e", "storageBucket": "golf-bd45e.firebasestorage.app", "messagingSenderId": "888147221707", "appId": "1:888147221707:web:b696c788ab488ab6c3cf4e"};</script><script src="shim.js"></script><script>window.V3D=true</script><script>
+<head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Golf"><meta name="theme-color" content="#0b1710"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><script>window.GOLF_FIREBASE = {"apiKey": "AIzaSyBhEVHGq0nZe0pzdRqnbenHbqui8IO01sQ", "authDomain": "golf-bd45e.firebaseapp.com", "projectId": "golf-bd45e", "storageBucket": "golf-bd45e.firebasestorage.app", "messagingSenderId": "888147221707", "appId": "1:888147221707:web:b696c788ab488ab6c3cf4e"};</script><script src="shim.js"></script><script>window.V3D=true</script><script>
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 01 09:15 PM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 02 12:05 AM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -15,8 +15,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Striped Golf</title>
-<meta name="claude:search" content="Striped Golf is a free-roam pixel-art golf game for phones. You aim at a landing spot on an isometric course, shape the shot with height, sidespin and backspin sliders, and watch a projected ball flight before you hit. Real ball physics with wind, bounce and roll on fairway, rough, sand and green; you keep your own score.">
+<title>Golf</title>
+<meta name="claude:search" content="Golf is a free-roam pixel-art golf game for phones. You aim at a landing spot on an isometric course, shape the shot with height, sidespin and backspin sliders, and watch a projected ball flight before you hit. Real ball physics with wind, bounce and roll on fairway, rough, sand and green; you keep your own score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&display=swap" rel="stylesheet">
 <style>
@@ -150,7 +150,7 @@ html.pwa #dock{padding-bottom:calc(var(--sb) + 8px)}
 </style>
 </head>
 <body>
-<div id="boot" style="position:fixed;inset:0;z-index:200;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);display:grid;place-items:center;transition:opacity .4s ease"><div style="display:grid;gap:10px;justify-items:center"><div style="font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;letter-spacing:.5px">Striped Golf</div><div id="bootMsg" style="font:italic 500 16px Fraunces,Georgia,serif;color:#efe7d4;opacity:.85;min-height:20px"></div><div id="bootBar" style="width:150px;height:3px;border-radius:2px;background:rgba(239,231,212,.15);overflow:hidden;display:none"><i style="display:block;height:100%;width:40%;background:#d9b45a;border-radius:2px;animation:bootRun 1.1s ease-in-out infinite"></i></div></div></div>
+<div id="boot" style="position:fixed;inset:0;z-index:200;background:radial-gradient(120% 80% at 50% 0%,#1c3a26 0%,#0c1a12 60%,#070f0a 100%);display:grid;place-items:center;transition:opacity .4s ease"><div style="display:grid;gap:10px;justify-items:center"><div style="font:italic 800 46px Fraunces,Georgia,serif;color:#d9b45a;letter-spacing:.5px">Golf</div><div id="bootMsg" style="font:italic 500 16px Fraunces,Georgia,serif;color:#efe7d4;opacity:.85;min-height:20px"></div><div id="bootBar" style="width:150px;height:3px;border-radius:2px;background:rgba(239,231,212,.15);overflow:hidden;display:none"><i style="display:block;height:100%;width:40%;background:#d9b45a;border-radius:2px;animation:bootRun 1.1s ease-in-out infinite"></i></div></div></div>
 <script>/* (Dec 28) a reload for new conditions or tees says so, with a moving bar, until the course is ready (your round and spot come back with it) */try{var m=sessionStorage.getItem("golf.loadMsg");if(m){sessionStorage.removeItem("golf.loadMsg");document.getElementById("bootMsg").textContent=m;document.getElementById("bootBar").style.display="block";}}catch(e){}</script>
 <script>/* (Rhodes, Dec 29: the game sat on its opening screen) if something goes wrong while it opens, the opening screen says what, with a button to try again, instead of waiting forever */
 (function () { let shown = false; const show = msg => { const b = document.getElementById('boot'); if (!b || shown) return; shown = true; const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:20px;right:20px;bottom:18%;text-align:center;color:#efe7d4;font:15px Georgia,serif;opacity:.9'; d.innerHTML = 'Something went wrong while opening:<br><small style="opacity:.7">' + String(msg).replace(/</g, '&lt;').slice(0, 160) + '</small><br><button style="margin-top:12px;padding:10px 20px;border-radius:999px;border:1.5px solid #d9b45a;background:#16281c;color:#efe7d4;font:italic 600 15px Georgia,serif">Try again</button>'; d.querySelector('button').onclick = () => location.replace(location.pathname + '?v=' + Date.now()); b.appendChild(d); };
@@ -5085,7 +5085,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 01 09:15 PM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 02 12:05 AM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -5282,7 +5282,12 @@ function audioUnlock() {
 // finished tap does it, until the sound is really running.
 { const un = e => { if (e.target && e.target.closest && e.target.closest('#imgOut')) return; if (AC && AC.state === 'running' && SFX.loaded && audioUnlock.melOk && !audioUnlock.retry) return; audioUnlock(); };
   for (const ev of ['pointerdown', 'touchend', 'pointerup', 'click', 'keydown']) addEventListener(ev, un, { capture: true, passive: true }); }
-document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) { AC.suspend(); MUSIC.pause(); } else { AC.resume(); MUSIC.resume(); } });   // quiet while the app is in the background
+// quiet while the app is in the background. (Jan 2, Rhodes: "the music keeps playing when it's open and I'm using another
+// app". The phone could keep the sound going, so every player is paused, and while hidden it keeps checking and pauses again)
+{ const away = () => { try { if (AC && AC.state === 'running') AC.suspend(); } catch (e) {} try { MUSIC.pause(); } catch (e) {} try { if (MEL_EL && !MEL_EL.paused) MEL_EL.pause(); } catch (e) {} try { for (const el of document.querySelectorAll('audio,video')) if (!el.paused) el.pause(); } catch (e) {} };
+  const back = () => { try { if (AC && AC.state !== 'running') AC.resume(); } catch (e) {} try { MUSIC.resume(); } catch (e) {} try { if (MEL_EL && audioUnlock.melOk) MEL_EL.play().catch(() => {}); } catch (e) {} };
+  document.addEventListener('visibilitychange', () => document.hidden ? away() : back()); addEventListener('pagehide', away); addEventListener('pageshow', () => { if (!document.hidden) back(); });
+  setInterval(() => { if (document.hidden) away(); }, 1000); }
 function playSfx(n, vol = 1, rate = 1) {
   const b = SFX.buf[n]; if (!b || !AC) return false;
   const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(SFX.gFx); s.start(); return true;
@@ -5341,6 +5346,9 @@ const CRS = (ALBUMS[ALB_ID] || []).map(([name, len, n, cs], i) => ({ name, len, 
 // second and are crossfaded, so only a minute of music is ever held in memory and there's no gap between pieces.
 const MUSIC = (() => {
   let db = null, songs = [], mine = [], idx = 0, playing = false, gen = 0, live = [];
+  // (Jan 1, Rhodes: "the music stops when the game is loading") a new course restarts the page, and the phone lets sound
+  // start again only after a tap. So the song and the spot in it are kept, and it carries on from there (not a new song)
+  let RES = (() => { try { const r = JSON.parse(sessionStorage.getItem('golf.melRes') || 'null'); return r && Date.now() - r.at < 15 * 60e3 ? r : null; } catch (e) { return null; } })();
   const open = () => db ? Promise.resolve(db) : new Promise((res, rej) => { const r = indexedDB.open('golf-music', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => res(db = r.result); r.onerror = () => rej(r.error); });
   const all = () => open().then(d => new Promise(res => { const q = d.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); })).catch(() => []);
@@ -5390,8 +5398,10 @@ const MUSIC = (() => {
   }
   // after a song, the next one from the same album, round and round: it never wanders into another album (only picking
   // a song from another album, or switching albums off, changes what's playing)
-  const albumOf = sg => !sg ? null : CRS.includes(sg) ? CRS : FFM.includes(sg) ? FFM : SLG.includes(sg) ? SLG : THH.includes(sg) ? THH : (OTHER_ALBUMS.find(A => A.songs.includes(sg)) || { songs: 'mine' }).songs;
+  const albumOf = sg => !sg ? null : sg.tmp ? albumOf([...CRS, ...FFM, ...SLG, ...THH, ...OTHER_ALBUMS.flatMap(A => A.songs)].find(x => x.id === sg.id) || null) || { songs: 'mine' }.songs : CRS.includes(sg) ? CRS : FFM.includes(sg) ? FFM : SLG.includes(sg) ? SLG : THH.includes(sg) ? THH : (OTHER_ALBUMS.find(A => A.songs.includes(sg)) || { songs: 'mine' }).songs;
   async function next(my) { if (my !== gen) return; if (!(await sleepUntil(AC.currentTime + 3, my))) return;   // 3 seconds of quiet between songs
+    if (songs[idx] && songs[idx].tmp) { const t = songs[idx]; songs = songs.filter(x => x !== t); if (!songs.length) { playing = false; render(); return; }
+      if (cmAct()) return playIdx(cmNext()); const al = CRS.length && station3 ? CRS.filter(x => songs.includes(x)) : songs, pick = al.length ? al : songs; return playIdx(songs.indexOf(pick[Math.floor(Math.random() * pick.length)])); }
     if (cmAct()) return playIdx(cmNext());
     if (plOn) return playIdx(idx + 1);
     const j = shuffleNext(songs[idx]); playIdx(j >= 0 ? j : idx + 1); }
@@ -5460,7 +5470,7 @@ const MUSIC = (() => {
   // album pictures: one sheet (img/covers.jpg), ten squares
   const COV = { ffm: 0, slg: 1, thh: 2, turtle: 3, disney: 4, wolf: 5, augusta: 6, pebble: 7, mine: 8, pl: 9 };
   const covKey = sg => !sg ? 'pl' : FFM.includes(sg) ? 'ffm' : SLG.includes(sg) ? 'slg' : THH.includes(sg) ? 'thh' : CRS.includes(sg) ? ALB_ID : (OTHER_ALBUMS.find(A => A.songs.includes(sg)) || { k: 'mine' }).k;
-  const albName = sg => !sg ? '' : FFM.includes(sg) ? 'Fairway FM' : SLG.includes(sg) ? 'Starlight Lounge' : THH.includes(sg) ? 'Theremin Hop' : CRS.includes(sg) ? (ALB_NAMES[ALB_ID] || COURSE_NAME) : (OTHER_ALBUMS.find(A => A.songs.includes(sg)) || { name: 'Your songs' }).name;
+  const albName = sg => !sg ? '' : sg.tmp ? albName([...CRS, ...FFM, ...SLG, ...THH, ...OTHER_ALBUMS.flatMap(A => A.songs)].find(x => x.id === sg.id) || null) : FFM.includes(sg) ? 'Fairway FM' : SLG.includes(sg) ? 'Starlight Lounge' : THH.includes(sg) ? 'Theremin Hop' : CRS.includes(sg) ? (ALB_NAMES[ALB_ID] || COURSE_NAME) : (OTHER_ALBUMS.find(A => A.songs.includes(sg)) || { name: 'Your songs' }).name;
   const covCss = k => { const i = COV[k] != null ? COV[k] : 8; return `background-image:url(img/covers.jpg?v=1228);background-size:500% 200%;background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100}%`; };
   const fmt = t => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   function npRender() { const box = document.querySelector('#np'); if (!box) return; const sg = songs[idx], on = (playing || paused) && sg;
@@ -5570,7 +5580,7 @@ const MUSIC = (() => {
   async function load() { const rows = mem ? mem.slice() : await all();
     const loc = rows.map(r => ({ id: r.cid ? 'c:' + r.cid : r.id, lid: mem ? null : r.id, cid: r.cid || null, name: r.name, blob: r.blob }));
     for (const c of cloudList) if (!loc.some(x => x.cid === c.cid)) loc.push({ id: 'c:' + c.cid, lid: null, cid: c.cid, name: c.name, blob: null });
-    mine = loc; const was = cur(); songs = list();
+    mine = loc; const was = cur(), tmp = songs.find(x => x.tmp && x.id === was); songs = list(); if (tmp) songs.push(tmp);
     const k = songs.findIndex(s => s.id === was); if (k >= 0) idx = k; else if (cmAct()) { idx = cmNext(); if (playing) { playIdx(idx); return; } } render(); }
   async function add(files) {
     const items = []; for (const f of files) { let blob = f; try { blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' }); } catch (e) {} items.push({ name: f.name.replace(/\.[^.]+$/, ''), blob }); }
@@ -5590,8 +5600,14 @@ const MUSIC = (() => {
   // (a course with its own album starts it on a random song of that album too)
   songs = list(); { const al = cmAct() ? songs : CRS.length && station3 ? CRS : songs.filter(x => x.station); idx = Math.max(0, songs.indexOf(al[Math.floor(Math.random() * al.length)])); } songs = [];
   return { offlineUrls: () => { const all = [...songs, ...CRS]; const seen = new Set(), out = []; for (const sg of all) if (sg && sg.station && sg.key && !seen.has(sg.key)) { seen.add(sg.key); for (let k = 0; k < (sg.chunks || 10); k++) out.push(`sounds/music/${sg.key}_${k}.mp3`); } return out; }, cloudIn, load, add, render, setStation, setStation2, setStation3, setStation4, get station4() { return station4; }, get station() { return station; }, get station2() { return station2; }, get station3() { return station3; }, get live() { return live.length; }, get now() { return cur(); },
-    bless() {}, start() { if (!playing && songs.length && AC) playIdx(idx); }, pause() {}, resume() {} };   // pausing comes free: the game's sound is suspended in the background
+    bless() {}, start() { if (!playing && songs.length && AC) { let k = RES ? songs.findIndex(x => x.id === RES.id) : -1;
+      // (the song may be from the last course's album, not in this course's music: it still finishes here, then this course's music carries on)
+      if (RES && k < 0) { const all = [...CRS, ...FFM, ...SLG, ...THH, ...OTHER_ALBUMS.flatMap(A => A.songs), ...mine], sg = all.find(x => x.id === RES.id); if (sg) { songs.push({ ...sg, tmp: true }); k = songs.length - 1; } }
+      if (k >= 0) { const o = RES.t; RES = null; playIdx(k, o, true); } else playIdx(idx); } }, pause() { try { if (NP && NP.el && !NP.el.paused) { NP.el.pause(); NP.el._bgp = 1; } } catch (e) {} }, resume() { try { if (NP && NP.el && NP.el._bgp) { NP.el._bgp = 0; if (!paused) NP.el.play().catch(() => {}); } } catch (e) {} }, _res: () => paused ? { off: 1 } : (playing && songs[idx]) ? { id: songs[idx].id, t: pos() } : null };   // pausing comes free: the game's sound is suspended in the background
 })();
+// (Jan 1) keep where the song is, for the page that opens after a course change
+{ const keepMel = () => { try { const r = MUSIC._res(); if (r && r.off) sessionStorage.removeItem('golf.melRes'); else if (r) sessionStorage.setItem('golf.melRes', JSON.stringify({ ...r, at: Date.now() })); } catch (e) {} };
+  setInterval(keepMel, 1500); addEventListener('pagehide', keepMel); addEventListener('beforeunload', keepMel); }
 // a flushed drive: every stat in the review green (the same lines it uses) and swung at 100% power or more
 function pureDrive(s) {
   if (!s || s.putt || s.practiceSwing) return false;
@@ -9166,7 +9182,7 @@ function ENV_NEXT() { try { return JSON.parse(localStorage.getItem('golf.env.' +
 function todName(e) { if (!e || !e.tod) return ''; const t = { dawn: 'Dawn', morning: 'Morning', midday: 'Midday', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' }[e.tod] || ''; return t ? (e.sky === 'cloudy' ? 'a cloudy ' : 'a clear ') + t.toLowerCase() : ''; }
 function reloadFor(what) { let sp = null; try { if (S.station == null && (S.mode === 'address' || S.mode === 'done' || S.flight == null)) saveSpot(); sp = JSON.parse(localStorage.getItem(SPOT_KEY) || 'null'); sessionStorage.setItem('golf.skipMenu', '1'); } catch (e) {} try { localStorage.setItem('golf.skipMenuT', String(Date.now())); } catch (e) {}
   toast('Setting up ' + what + '…'); clearTimeout(cloudSpotT); try { sessionStorage.setItem('golf.loadMsg', 'Setting up ' + what + '…'); } catch (e) {}
-  { const bt = document.createElement('div'); bt.id = 'reloadCover'; bt.innerHTML = '<div>Striped Golf</div><small>Setting up ' + what + '…</small><i></i>'; document.body.appendChild(bt); requestAnimationFrame(() => bt.classList.add('on')); }   // (the cover goes up now, before the page reloads, so nothing seems to reset)
+  { const bt = document.createElement('div'); bt.id = 'reloadCover'; bt.innerHTML = '<div>Golf</div><small>Setting up ' + what + '…</small><i></i>'; document.body.appendChild(bt); requestAnimationFrame(() => bt.classList.add('on')); }   // (the cover goes up now, before the page reloads, so nothing seems to reset)
   const jobs = []; try { if (spotDoc && sp) jobs.push(spotDoc.set(sp)); } catch (e) {}
   try { if (Object.keys(LS_PEND).length && typeof savePrefs === 'function') { PREFS.ls = { ...(PREFS.ls || {}), ...LS_PEND }; for (const k in LS_PEND) delete LS_PEND[k]; const r = savePrefs({ ls: PREFS.ls }); if (r && r.then) jobs.push(r); } } catch (e) {}
   let gone = false; const go = () => { if (gone) return; gone = true; location.reload(); };
@@ -9272,7 +9288,7 @@ function cardCanvas(c, t) { const OT = (c.others || []).slice(0, 5), Wc = 1100, 
   g.fillStyle = '#132219'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#1d3324'; g.fillRect(16, 16, Wc - 32, Hc - 32);
   g.strokeStyle = 'rgba(217,180,90,.55)'; g.lineWidth = 2; g.strokeRect(24, 24, Wc - 48, Hc - 48);
   g.fillStyle = '#d9b45a'; g.font = `italic 800 44px ${F}`; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(COURSE_NAME, 52, 86);
-  g.fillStyle = '#a9a08a'; g.font = `italic 500 22px ${F}`; g.textAlign = 'right'; { const tn = PG && !OT.length ? PG_TEES[c.tees || PG_TEE].name + ' tees · ' : ''; g.fillText(`${tn}${cardDate(t)} · Striped Golf`, Wc - 52, 84); }
+  g.fillStyle = '#a9a08a'; g.font = `italic 500 22px ${F}`; g.textAlign = 'right'; { const tn = PG && !OT.length ? PG_TEES[c.tees || PG_TEE].name + ' tees · ' : ''; g.fillText(`${tn}${cardDate(t)} · Golf`, Wc - 52, 84); }
   g.fillStyle = '#d9b45a'; g.fillRect(52, 102, Wc - 104, 3);
   const segs = cardSegs(), multi = segs.length > 1, x0 = 52, labW = 110, maxCols = Math.max(...segs.map(([a, b], si) => b - a + 1 + (multi && si === segs.length - 1 ? 1 : 0))), cw = (Wc - 104 - labW) / maxCols;
   const sumOf = (a, b, f) => { let s = 0; for (let i = a; i < b; i++) s += +f(i) || 0; return s; }, scoreOf = i => c.holes[i] ? c.holes[i].s : '';
@@ -9315,7 +9331,7 @@ let DL = null; try { if (window.claude && window.claude.use) window.claude.use('
 // picture into Photos all by itself; this is the one-press-and-hold way that stays in the app.) "More options" below it
 // still offers the share sheet or a download.
 async function exportCard(c, t) {
-  const cv = cardCanvas(c, t), name = 'Striped Golf score card ' + new Date(t).toISOString().slice(0, 10) + '.png';
+  const cv = cardCanvas(c, t), name = 'Golf score card ' + new Date(t).toISOString().slice(0, 10) + '.png';
   // (Dec 31, Rhodes: the press and hold never worked the first time.) The picture used to be a several-megabyte text
   // address that iPhone was still working through on the first press; now it's a real image file, fully loaded
   // before it shows, and the press no longer wakes the game's sound.
@@ -9652,7 +9668,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 01 09:15 PM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 02 12:05 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9812,7 +9828,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 01 09:15 PM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 02 12:05 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -9829,7 +9845,7 @@ setTimeout(() => { let c = null; try { c = localStorage.getItem('golf.coop'); } 
 function showMenu() { let el = document.getElementById('menu'); if (!el) { el = document.createElement('div'); el.id = 'menu'; document.body.appendChild(el); }
   const list = MENU_COURSES.filter(id => COURSES.some(c => c[0] === id));
   // (Jan 1, Rhodes) Settings and the game's version on the main menu too
-  el.innerHTML = `<button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Striped Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 01 09:15 PM</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
+  el.innerHTML = `<button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 02 12:05 AM</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
     return `<button class="mc" data-c="${id}"><img data-th="${id}" src="${thumbSrc(id)}" alt=""><span class="mcTx"><b>${name}</b><small>${sub}${COURSE_TOWN[id] ? ' · ' + COURSE_TOWN[id] : ''}</small>${r ? `<i>Round in progress · ${r.tot} stroke${r.tot === 1 ? '' : 's'}</i>` : id === COURSE_ID || (id === 'disney' && DS) ? '<i>Last played</i>' : ''}</span></button>`; }).join('') + `</div></div>`;
   el.classList.add('show'); if (COOP.code) coopMenuTags();
   el.onclick = e => { e.stopPropagation(); if (e.target.closest('#mSet')) { $('#bSound').onclick(); return; } if (e.target.closest('#mCoop')) { coopPanel(); return; } const b = e.target.closest('button[data-c]'); if (b) pickCourse(b.dataset.c); }; }
@@ -10152,16 +10168,16 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 // keep in Files or send to yourself; Load a backup puts it back (rounds are added to what's here, nothing is lost).
 // Songs you added yourself aren't in it (too big); they're kept in your account when you're signed in
 { const msg = () => $('#bkMsg');
-  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Striped Golf', made, version: 'Jan 01 09:15 PM', data: o }; };
+  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Golf', made, version: 'Jan 02 12:05 AM', data: o }; };
   $('#bkOut').onclick = async e => { e.stopPropagation(); const p = pack(), n = Object.keys(p.data).length, d = new Date();
-    const name = `Striped Golf backup ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    const name = `Golf backup ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     const file = new File([JSON.stringify(p)], name, { type: 'application/json' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Striped Golf backup' }); msg().textContent = 'Backup made · keep it in Files or send it to yourself'; return; } } catch (x) { if (x && x.name === 'AbortError') { msg().textContent = ''; return; } }
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Golf backup' }); msg().textContent = 'Backup made · keep it in Files or send it to yourself'; return; } } catch (x) { if (x && x.name === 'AbortError') { msg().textContent = ''; return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); msg().textContent = `Backup saved (${n} items)`; };
   let sure = false;
   $('#bkIn').onclick = e => { e.stopPropagation(); $('#bkFile').value = ''; $('#bkFile').click(); };
   $('#bkFile').onchange = async () => { const f = $('#bkFile').files[0]; if (!f) return; let p; try { p = JSON.parse(await f.text()); } catch (x) { p = null; }
-    if (!p || p.app !== 'Striped Golf' || !p.data) { msg().textContent = 'That file isn’t a Striped Golf backup'; return; }
+    if (!p || !/^(Striped )?Golf$/.test(p.app) || !p.data) { msg().textContent = 'That file isn’t a Golf backup'; return; }
     let add = 0; for (const [k, v] of Object.entries(p.data)) { try {
         if (/\.saved$/.test(k)) { const mine = JSON.parse(localStorage.getItem(k) || '[]'), th = JSON.parse(v || '[]'), have = new Set(mine.map(c => c && c.id)); for (const c of th) if (c && c.id && !have.has(c.id)) { mine.push(c); add++; } mine.sort((a, b) => (b.t || 0) - (a.t || 0)); localStorage.setItem(k, JSON.stringify(mine)); }
         else if (localStorage.getItem(k) == null || !/^golf\.(card|spot)/.test(k)) localStorage.setItem(k, v); } catch (x) {} }
@@ -10321,7 +10337,9 @@ document.querySelectorAll('.aimpad').forEach(pad => {
   const end = e => { if (!last) return; last = null; pad.classList.remove('on'); S.aiming = false; const pm = S.padMove; pm.el = null;
     // a quick tap (no slide) is a button: back to your ball and target, the target up the screen and a little east
     if (e && e.type === 'pointerup' && e.timeStamp - (pm.t0 || 0) < 500 && (pm.far || 0) < 14 && S.ball && S.target) {
-      shotView(); return; }   // (the whole shot: your own pinch zoom and tilt are set aside, which had kept it on the ball)   // (one smooth glide and turn, the same as at address, not a jump)
+      // (Jan 1, Rhodes: "allow for a double tap on the aim pad to zoom in on the target") a second quick tap zooms in close on the target
+      if (end.lastTap && e.timeStamp - end.lastTap < 380) { end.lastTap = 0; targetView(); return; }
+      end.lastTap = e.timeStamp; shotView(); return; }   // (the whole shot: your own pinch zoom and tilt are set aside, which had kept it on the ball)   // (one smooth glide and turn, the same as at address, not a jump)
     requestProj(false); };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
 }); $('#club').onclick = openClubs;
@@ -10331,6 +10349,17 @@ $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sh
 // pad's tap, a double tap on the course, and the camera bringing you to a new hole all use this same view
 // (Jan 1, Rhodes: "the tap on the aim pad should be where the camera brings you from hole to hole")
 function shotView() { if (!S.ball || !S.target) return; { const r = shotRot(cam.rot); goal.rot = Math.abs(r - cam.rot) > 0.01 ? r : null; } S.userZ = null; TOFF = 0; if (V3D && !EASY3D() && Math.abs(TILT - Math.asin(0.5)) > 0.01) setTilt(Math.asin(0.5)); frameShot(false); wake(); }
+// (Jan 1, Rhodes) double tap on the aim pad: close in on the target, about 45 yards across, facing down the shot
+function targetView() { const T = S.target; if (!T) return; const r = shotRot(cam.rot);
+  const r0 = cam.rot, c0 = RC, s0 = RS; RC = Math.cos(r); RS = Math.sin(r); cam.rot = r;
+  try { const info = $('#info').getBoundingClientRect(), dock = $('#dock');
+    const top = info.bottom, bot = S.mode === 'address' && !dock.classList.contains('hide') ? (ARC.on ? $('#clubRow').getBoundingClientRect().top - 32 : dock.getBoundingClientRect().top) : H;
+    const cy = (top + bot) / 2, z = Math.max(zMin(), Math.min(zUser(), W / (45 * YD)));
+    const keep = { x: cam.x, y: cam.y, z: cam.z }; const g = offsetPt(T.x, T.y, 0, -(cy - H / 2), z); cam.z = z; cam.x = g.x; cam.y = g.y;
+    for (let k = 0; k < 4; k++) { const [sx, sy] = w2s(T.x, T.y, gridLift(T.x, T.y)), ex = sx - W / 2, ey = sy - cy; if (Math.abs(ex) + Math.abs(ey) < 0.5) break; camBy(ex, ey); }
+    goal.x = cam.x; goal.y = cam.y; goal.z = z; goal.on = true; cam.x = keep.x; cam.y = keep.y; cam.z = keep.z;
+  } finally { cam.rot = r0; RC = c0; RS = s0; }
+  goal.rot = Math.abs(r - cam.rot) > 0.01 ? r : null; S.userZ = null; TOFF = 0; wake(); }
 // (Jan 1, Rhodes: "allow for a double tap to zoom in on the shot") two quick taps on the course, close together
 { let t1 = null; $('#gl') && 0; const cvEl = document.getElementById('world') || document.querySelector('canvas');
   addEventListener('pointerup', e => { if (S.mode !== 'address' || S.aiming) return; const tg = e.target; if (!tg || tg.tagName !== 'CANVAS' || tg.closest('#dock, #swingWrap, #shapeBox')) { t1 = null; return; }
@@ -10721,12 +10750,12 @@ glc.addEventListener('webglcontextrestored', () => { try { const t = +localStora
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
 addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr('line ' + (e.lineno || '?'), e.error || e.message); });
 addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.name === 'NotAllowedError') return; if (r && r.stack && /game|index/.test(r.stack)) showErr('promise', r); });
-window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), applyPin, coopPush, get PIN() { return PIN; }, get COOP() { return COOP; }, get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
+window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), targetView: () => targetView(), goal, applyPin, coopPush, get PIN() { return PIN; }, get COOP() { return COOP; }, get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 01 09:15 PM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 02 12:05 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10739,10 +10768,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 01 09:15 PM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 02 12:05 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 01 09:15 PM';
+{ const mine = 'Jan 02 12:05 AM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
