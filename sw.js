@@ -9,7 +9,7 @@
 //    with no signal the pictures and sounds were missing.
 // On first install the course pictures and all the sound effects are fetched straight away, so every course opens
 // with no signal, even one you haven't played yet.
-const CACHE = 'striped-Jan010840PM', KEEP = 'striped-keep';
+const CACHE = 'striped-Jan010900PM', KEEP = 'striped-keep';
 const PAGE = new URL('./', self.registration.scope).href;
 const CORE = ['shim.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'sounds/birds.mp3', 'sounds/bunker.mp3', 'sounds/chip.mp3', 'sounds/driver.mp3', 'sounds/iron.mp3', 'sounds/land.mp3', 'sounds/putt.mp3', 'sounds/waves.mp3', 'sounds/sock.mp3?v=3',
@@ -26,7 +26,12 @@ async function fresh(req, key) { const u = new URL(key); u.searchParams.set('nc'
 async function anyPage() { const hit = await caches.match(PAGE); if (hit) return hit; for (const k of await caches.keys()) { const c = await caches.open(k), r = await c.match(PAGE); if (r) return r; } return null; }
 self.addEventListener('message', e => {
   // the game asks for a list of files to be kept for offline play (a course's songs): fetched one by one, skipping any already kept
-  const d = e.data || {}; if (d.type !== 'keep' || !Array.isArray(d.urls)) return;
+  const d = e.data || {};
+  // (Jan 1) Settings asks what's on the phone for playing with no signal: the game page, the course pictures and sounds, and which songs
+  if (d.type === 'status') { e.waitUntil((async () => { const c = await caches.open(KEEP); let core = 0; for (const u of CORE) if (await c.match(u)) core++;
+      let songs = 0; for (const g of (d.songs || [])) { let all = true; for (const u of g) if (!(await c.match(u))) { all = false; break; } if (all) songs++; }
+      const page = !!(await anyPage()); if (e.source) e.source.postMessage({ type: 'status', page, core, of: CORE.length, songs, songsOf: (d.songs || []).length }); })()); return; }
+  if (d.type !== 'keep' || !Array.isArray(d.urls)) return;
   e.waitUntil((async () => { const c = await caches.open(KEEP); let done = 0;
     for (const u of d.urls) { try { if (!(await c.match(u))) { const r = await fetch(u); if (r && r.ok) await c.put(u, r); } } catch (x) {} done++;
       if (done % 3 === 0 || done === d.urls.length) { const cl = await self.clients.matchAll(); for (const w of cl) w.postMessage({ type: 'kept', done, of: d.urls.length, tag: d.tag }); } } })()); });
