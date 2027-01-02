@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 02 01:28 AM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 02 01:33 AM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -5091,7 +5091,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 02 01:28 AM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 02 01:33 AM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -5773,12 +5773,12 @@ const BADGES = [
   { w: 'Drained it!', i: 'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0', d: 'A putt of 20 feet or more, holed' },
   { w: 'Great lag!', i: 'M3 17h18M6 17V9M10 17v-5M14 17V7M18 17v-3', d: 'A putt from 40 feet or more, left within 3 feet' },
   // (Jan 2, Rhodes: names may change later) holed from off the green, with no shot message of their own
-  { w: 'Chip in', i: 'M4 18c3-6 7-9 12-9M16 9l-2-2M16 9l-2 2M19 18a2 2 0 1 0 0 .01', d: 'Chipped into the hole from under 20 yards' },
-  { w: 'Pitch in', i: 'M3 18C6 6 14 4 19 12M19 12l.5-3M19 12l-3 .5M20 18a1.5 1.5 0 1 0 0 .01', d: 'Pitched into the hole from 20 yards or more' },
-  { w: 'Bunker shot', i: 'M3 18c3-3 6-3 9 0s6 3 9 0M8 14c1-5 5-8 10-8M18 6l-2.5-.5M18 6l-.5 2.5', d: 'Holed out from a bunker' } ];
-const BADGE_ALIAS = { 'What a sock!': 'What a Sock!' };
+  { w: 'Chip in!', i: 'M4 18c3-6 7-9 12-9M16 9l-2-2M16 9l-2 2M19 18a2 2 0 1 0 0 .01', d: 'Chipped into the hole from under 20 yards' },
+  { w: 'Pitch in!', i: 'M3 18C6 6 14 4 19 12M19 12l.5-3M19 12l-3 .5M20 18a1.5 1.5 0 1 0 0 .01', d: 'Pitched into the hole from 20 yards or more' },
+  { w: 'Bunker Buster!', i: 'M3 18c3-3 6-3 9 0s6 3 9 0M8 14c1-5 5-8 10-8M18 6l-2.5-.5M18 6l-.5 2.5', d: 'Holed out from a bunker' } ];
+const BADGE_ALIAS = { 'What a sock!': 'What a Sock!', 'Chip in': 'Chip in!', 'Pitch in': 'Pitch in!', 'Bunker shot': 'Bunker Buster!' };
 const BADGE_KEY = 'golf.badges';
-function loadBadges() { try { const o = JSON.parse(localStorage.getItem(BADGE_KEY) || 'null'); return o && o.list ? o : { list: [] }; } catch (e) { return { list: [] }; } }
+function loadBadges() { try { const o = JSON.parse(localStorage.getItem(BADGE_KEY) || 'null'); if (o && o.list) { o.list.forEach(x => { if (BADGE_ALIAS[x.w]) x.w = BADGE_ALIAS[x.w]; }); return o; } return { list: [] }; } catch (e) { return { list: [] }; } }   // (old names carried over to the new ones)
 function awardBadge(word, s) { const w = BADGE_ALIAS[word] || word; if (!BADGES.some(b => b.w === w) || !s || s.practiceSwing || S.practice) return;
   s.badgesDone = s.badgesDone || {}; if (s.badgesDone[w]) return; s.badgesDone[w] = 1;   // (a replay of the shot doesn't count it again)
   const B = loadBadges(), first = !B.list.some(x => x.w === w), club = CLUBS[s.clubIdx] || {}, r = s.res;
@@ -8633,9 +8633,12 @@ function shotWord(s, r, allG, perfect, final) {
     if (cup && from) { const d0 = Math.hypot(from.x - cup.x, from.y - cup.y), d1 = r.holed ? 0 : Math.hypot(r.rest.x - cup.x, r.rest.y - cup.y), yd0 = d0 / YD, ft0 = d0 * 3.28084, ft1 = d1 * 3.28084;
       const B = s.from, T = s.target || cup, ul = Math.hypot(T.x - B.x, T.y - B.y) || 1, sideYd = Math.abs(((r.rest.x - B.x) * (T.y - B.y) - (r.rest.y - B.y) * (T.x - B.x)) / ul / YD);
       if (s.putt) word = r.holed && ft0 >= 20 ? 'Drained it!' : !r.holed && ft0 >= 40 && ft1 <= 3 ? 'Great lag!' : null;
-      // (Rhodes, Dec 28) Wizardry: the ball stops within 3 ft from 30+ yards, 5 ft from 60+, 10 ft from 120+; with a wood or
-      // the driver, also within 12 ft from 190+
-      else if (!r.lost && C.kind !== 'putter' && ft1 <= (C.kind === 'wood' && yd0 >= 190 ? 12 : yd0 >= 120 ? 10 : yd0 >= 60 ? 5 : yd0 >= 30 ? 3 : -1)) word = 'Wizardry!';
+      // (Jan 2, Rhodes) holed from off the green: "Bunker Buster!" from a bunker, "Pitch in!" from 20 yards or more, "Chip in!" from closer
+      else if (r.holed && C.kind !== 'putter' && s.lie !== 'tee' && /sand|bunker/.test(String(s.lie || surfAt(from.x, from.y)))) word = 'Bunker Buster!';
+      else if (r.holed && C.kind !== 'putter' && s.lie !== 'tee') word = yd0 >= 20 ? 'Pitch in!' : 'Chip in!';
+      // (Rhodes, Dec 28) Wizardry: the ball stops close from a real distance. (Jan 2, Rhodes: "a little harder to get": within
+      // 2 ft from 30+ yards, 3.5 ft from 60+, 7 ft from 120+; with a wood or the driver, 9 ft from 190+. It was 3, 5, 10 and 12)
+      else if (!r.lost && C.kind !== 'putter' && ft1 <= (C.kind === 'wood' && yd0 >= 190 ? 9 : yd0 >= 120 ? 7 : yd0 >= 60 ? 3.5 : yd0 >= 30 ? 2 : -1)) word = 'Wizardry!';
       // (Rhodes, Dec 28) Slammin' Sammy: every stat green and the ball 300 yards or more down the hole, in play
       else if (allG && C.kind !== 'putter' && !r.lost && Math.hypot(r.rest.x - from.x, r.rest.y - from.y) / YD >= 300 && surfAt(r.rest.x, r.rest.y) !== 'oob') word = 'What a Sock!';   // (Dec 31: swapped with the big shout)
       else if (allG && Math.round((s.pct || 0) * 100) === 100 && sideYd <= 1.5) word = 'What a sock!';
@@ -8758,9 +8761,7 @@ function showReview(final) {
     let w = null; try { w = shotWord(s, r, allG, perfect, true)[0]; } catch (e) {} s.bigHit = car > 320 || w === 'What a Sock!'; }
   if (word === 'What a Sock!' && !s.sockSnd) { s.sockSnd = true; if (!s.impactSock) playSfx('sock', 1); }
   if (final && word) awardBadge(word, s);
-  // holed from off the green: from a bunker, a chip (under 20 yards) or a pitch (20 yards or more)
-  if (final && r && r.holed && !s.putt && s.from && (CLUBS[s.clubIdx] || {}).kind !== 'putter') { const yd = Math.hypot(s.cup ? s.cup.x - s.from.x : r.holed.x - s.from.x, s.cup ? s.cup.y - s.from.y : r.holed.y - s.from.y) / YD, lie = s.lie || surfAt(s.from.x, s.from.y);
-    if (/sand|bunker/.test(String(lie))) awardBadge('Bunker shot', s); else if (lie !== 'tee') awardBadge(yd >= 20 ? 'Pitch in' : 'Chip in', s); }   // (the Smash sound, with the words)
+  // (the Smash sound, with the words)
   const RT = $('#revTxt'), key = s.t0 || s.pct + ':' + s.dphi, again = RT.dataset.k === String(key) && RT.dataset.w === String(word); RT.dataset.k = String(key); RT.dataset.w = String(word);
   // (Rhodes: just the words, a little bigger than the stats, no banner; and every stat flashes)
   RT.innerHTML = (word ? `<div class="gsT${gold ? ' st' : ''}">${word}</div>` : '') + rows.map(r => `<div class="r">${r.replace(/<span class="d">· /g, '<span class="d">')}</div>`).join('');
@@ -9743,7 +9744,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 02 01:28 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 02 01:33 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9903,7 +9904,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 02 01:28 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 02 01:33 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -9920,7 +9921,7 @@ setTimeout(() => { let c = null; try { c = localStorage.getItem('golf.coop'); } 
 function showMenu() { let el = document.getElementById('menu'); if (!el) { el = document.createElement('div'); el.id = 'menu'; document.body.appendChild(el); }
   const list = MENU_COURSES.filter(id => COURSES.some(c => c[0] === id));
   // (Jan 1, Rhodes) Settings and the game's version on the main menu too
-  el.innerHTML = `<button class="ib" id="mLocker" aria-label="Locker: badges, stats and replays"><svg viewBox="0 0 32 32"><rect x="8" y="4.5" width="16" height="23" rx="2"/><path d="M16 4.5v23M12.5 10h1M18.5 10h1M12.5 14h1M18.5 14h1M13 20v2.5M19 20v2.5"/></svg><span>Locker</span></button><button class="ib" id="mMus" aria-label="Music and volume"><svg viewBox="0 0 32 32"><path d="M12 24V8l13-3v16"/><circle cx="8.5" cy="24" r="3.5"/><circle cx="21.5" cy="21" r="3.5"/></svg></button><button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 02 01:28 AM</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
+  el.innerHTML = `<button class="ib" id="mLocker" aria-label="Locker: badges, stats and replays"><svg viewBox="0 0 32 32"><rect x="8" y="4.5" width="16" height="23" rx="2"/><path d="M16 4.5v23M12.5 10h1M18.5 10h1M12.5 14h1M18.5 14h1M13 20v2.5M19 20v2.5"/></svg><span>Locker</span></button><button class="ib" id="mMus" aria-label="Music and volume"><svg viewBox="0 0 32 32"><path d="M12 24V8l13-3v16"/><circle cx="8.5" cy="24" r="3.5"/><circle cx="21.5" cy="21" r="3.5"/></svg></button><button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 02 01:33 AM</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
     return `<button class="mc" data-c="${id}"><img data-th="${id}" src="${thumbSrc(id)}" alt=""><span class="mcTx"><b>${name}</b><small>${sub}${COURSE_TOWN[id] ? ' · ' + COURSE_TOWN[id] : ''}</small>${r ? `<i>Round in progress · ${r.tot} stroke${r.tot === 1 ? '' : 's'}</i>` : id === COURSE_ID || (id === 'disney' && DS) ? '<i>Last played</i>' : ''}</span></button>`; }).join('') + `</div></div>`;
   el.classList.add('show'); if (COOP.code) coopMenuTags();
   el.onclick = e => { e.stopPropagation(); if (e.target.closest('#mSet')) { $('#bSound').onclick(); return; } if (e.target.closest('#mLocker')) { openLocker('badges'); return; } if (e.target.closest('#mMus')) { $('#bMusic').onclick(); return; } if (e.target.closest('#mCoop')) { coopPanel(); return; } const b = e.target.closest('button[data-c]'); if (b) pickCourse(b.dataset.c); }; }
@@ -10244,7 +10245,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 // keep in Files or send to yourself; Load a backup puts it back (rounds are added to what's here, nothing is lost).
 // Songs you added yourself aren't in it (too big); they're kept in your account when you're signed in
 { const msg = () => $('#bkMsg');
-  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Golf', made, version: 'Jan 02 01:28 AM', data: o }; };
+  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Golf', made, version: 'Jan 02 01:33 AM', data: o }; };
   $('#bkOut').onclick = async e => { e.stopPropagation(); const p = pack(), n = Object.keys(p.data).length, d = new Date();
     const name = `Golf backup ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     const file = new File([JSON.stringify(p)], name, { type: 'application/json' });
@@ -10834,7 +10835,7 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 02 01:28 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 02 01:33 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10847,10 +10848,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 02 01:28 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 02 01:33 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 02 01:28 AM';
+{ const mine = 'Jan 02 01:33 AM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
