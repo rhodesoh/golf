@@ -4,7 +4,7 @@
 // (Rhodes, Dec 29: an old copy couldn't update itself, because an error later in the game stopped its update check.)
 // This runs first, on its own, so nothing in the game can stop it: the home-screen app asks for the newest build's
 // time and, if it's newer and you haven't hit a shot yet, loads the newest
-(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 02 12:05 AM';
+(function () { if (!/github\.io$/.test(location.hostname)) return; const mine = 'Jan 02 01:13 AM';
   const chk = () => fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t || '');
     const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
     if (!m || m[1] === mine || window.__golfPlayed || !(tm(m[1]) > tm(mine))) return; try { const k = 'golf.updTry:' + m[1], t0 = +localStorage.getItem(k) || 0; if (Date.now() - t0 < 600000) return; localStorage.setItem(k, String(Date.now())); sessionStorage.setItem('golf.skipMenu', document.getElementById('menu') && document.getElementById('menu').classList.contains('show') ? '' : '1'); } catch (e) {}   /* (Rhodes, Dec 29: the game kept resetting as it opened: it now updates at most once in ten minutes, and only to a newer build) */
@@ -366,6 +366,7 @@ body.coopMember #cardEnv,body.coopMember #cardNew,body.coopMember .envHost,body.
 :is(#mixer,#music) h4{display:flex;align-items:center;flex-wrap:wrap}#ffmOn,#slgOn,#crsOn,#thhOn,.albOn{margin-left:auto;padding:3px 12px;border-radius:999px;border:1px solid var(--line);background:#2d4a33;color:#efe7d4;font:600 13px Fraunces,Georgia,serif}#ffmOn[aria-pressed=false],#slgOn[aria-pressed=false],#crsOn[aria-pressed=false],#thhOn[aria-pressed=false],.albOn[aria-pressed=false]{background:none;opacity:.6}
 #ffmSongs.off,#slgSongs.off,#crsSongs.off,#thhSongs.off,.albSongs.off{opacity:.4}#mixSongs,#ffmSongs,#slgSongs,#crsSongs,#thhSongs,.albSongs{list-style:none;margin:0;padding:0}#mixSongs li,#ffmSongs li,#slgSongs li,#crsSongs li,#thhSongs li,.albSongs li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:14px}#mixSongs li.cur,#ffmSongs li.cur,#slgSongs li.cur,#crsSongs li.cur,#thhSongs li.cur,.albSongs li.cur{background:rgba(217,180,90,.15)}#mixSongs li.cur span::before,#ffmSongs li.cur span::before,#slgSongs li.cur span::before,#crsSongs li.cur span::before,#thhSongs li.cur span::before,.albSongs li.cur span::before{content:'♪ ';color:#d9b45a}#ffmSongs li small,#slgSongs li small,#crsSongs li small{opacity:.5;font-style:italic}
 #mixSongs li span,#ffmSongs li span,#slgSongs li span,#crsSongs li span,#thhSongs li span,.albSongs li span{flex:1;cursor:pointer}#mixSongs li.none{opacity:.55;font-style:italic}#mixSongs button{background:none;border:0;color:#efe7d4;opacity:.6;font-size:20px;width:30px;height:30px}
+/* (Jan 2, Rhodes) the player stays at the top of the Music panel while you scroll the songs */#music #np{position:sticky;top:-14px;z-index:3;outline:14px solid #0a150f;clip-path:inset(-14px -16px -14px -16px);background:#0a150f;box-shadow:0 8px 14px -6px rgba(0,0,0,.7)}
 #np{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;align-items:center;margin:8px 0 4px;padding:12px;border:1px solid var(--line);border-radius:16px;background:rgba(10,21,15,.9)}
 #np .npCov{width:64px;height:64px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.5)}#np .npT{min-width:0}#np .npT b{display:block;font:700 15px Fraunces,Georgia,serif;color:#efe7d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#np .npT small{font:italic 500 12px Fraunces,Georgia,serif;color:var(--dim)}
 #np .npBar{grid-column:1/-1;width:100%;accent-color:#d9b45a;height:24px;margin:6px 0 0}#np .npTm{grid-column:1/-1;display:flex;justify-content:space-between;font:500 11px Fraunces,Georgia,serif;color:var(--dim);margin-top:-4px}
@@ -447,6 +448,10 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
 #menu .tdot{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px rgba(239,231,212,.35)}#menu .t-black{background:#111}#menu .t-blue{background:#2b62c9}#menu .t-white{background:#f2efe6}#menu .t-red{background:#c8392b}#menu .t-gold{background:#d4a72c}.t-green{background:#1f6b3a}.t-brown{background:#7a5232}
 #menu .mRound{font:italic 500 13px Fraunces,Georgia,serif;color:var(--dim);text-align:center;margin-top:-6px}#menu .mNew{padding:11px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:#efe7d4;font:600 15px Fraunces,Georgia,serif}
 #menu .mPlay{margin-top:4px;padding:15px;border-radius:999px;border:none;background:#d9b45a;color:#14241a;font:800 19px Fraunces,Georgia,serif}
+#statsView .lkTabs{display:flex;gap:6px}#statsView .lkTabs button{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:transparent;color:#efe7d4;font:600 14px Fraunces,Georgia,serif}#statsView .lkTabs button.on{background:#2a4a33;border-color:#3f6b4a}
+#statsView .lkGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#statsView .lkB{display:grid;justify-items:center;gap:2px;padding:10px 4px 8px;border-radius:12px;border:1px solid #c9a449;background:rgba(201,164,73,.06);color:#e8c46a}#statsView .lkB b{font:600 13px Fraunces,Georgia,serif;color:#efe7d4;text-align:center}#statsView .lkB small{font:italic 12px Fraunces,Georgia,serif;color:var(--dim)}#statsView .lkB.no{border-style:dashed;border-color:var(--line);color:var(--dim);opacity:.6;background:transparent}#statsView .lkB.sel{outline:2px solid #e8c46a}
+#statsView .lkHint{margin:4px 0;font:italic 13px Fraunces,Georgia,serif;color:var(--dim);text-align:center}#statsView #lkDet h5{text-align:center;margin-top:6px}
+#statsView .lkR{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font:500 14px Fraunces,Georgia,serif}#statsView .lkR .t{flex:1;min-width:0}#statsView .lkR small{color:var(--dim)}#statsView .lkR button{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#20382a;color:#efe7d4;font:600 13px Fraunces,Georgia,serif}#statsView .lkR button.del{background:transparent;color:#d9a08a}#statsView .lkTag{color:#e8c46a;font-weight:700}
 #statsView{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,10,6,.7);z-index:91}#statsView.show{display:grid}
 #statsView .tpIn{width:min(92vw,420px);max-height:86vh;overflow:auto;display:grid;gap:10px;padding:16px 14px 14px;border-radius:18px;background:rgba(10,21,15,.97);border:1px solid var(--line);color:var(--ink,#e8efe9)}
 #statsView .tpT{font:italic 800 22px Fraunces,Georgia,serif;color:#d9b45a;text-align:center}#statsView .tpS{font:italic 500 13px Fraunces,Georgia,serif;color:var(--dim);text-align:center}
@@ -524,6 +529,7 @@ body.arc #arcBtns{display:flex}#arcBtns{display:none;position:fixed;z-index:33;f
 <div id="mixer" role="dialog" aria-label="Sound">
   <h3>Settings</h3>
   <h4 id="lobbyRow" style="display:none">Lobby <small>the code your friends type to join</small><b id="lobbyCode" style="font:700 18px Inter,system-ui,sans-serif;letter-spacing:.12em;color:#d9b45a"></b></h4>
+  <h4>Locker <small>your badges, stats and saved replays</small><span class="lay"><button id="bLocker">Open</button></span></h4>
   <h4>Stats <small>scoring, fairways, greens, putts and drives on this course</small><span class="lay"><button id="bStats">Show</button></span></h4>
   <h4 class="envHost">Conditions <small>time of day, sky and wind, changed mid-round; you stay where you are</small><span class="lay"><button id="bEnvMid">Change</button></span></h4><h4 class="envMem">Conditions <small id="envRO"></small></h4>
   <h4>Play together <small>a round or the range, each on your own phone</small><span class="lay"><button id="bCoop">Open</button></span></h4>
@@ -5085,7 +5091,7 @@ function teeGuard() { try { if (S.mode !== 'address' || S.swing || lie() !== 'te
 // on screen, with where it happened, so it can be fixed from a screenshot instead of guessed at
 function showErr(where, e) { try { const m = where + ': ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(0, 3).join(' ').replace(/https?:[^ )]*\//g, '').slice(0, 260);
     let el = document.getElementById('errBox'); if (!el) { el = document.createElement('div'); el.id = 'errBox'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:400;padding:10px 12px;border-radius:12px;background:rgba(60,14,10,.94);border:1.5px solid #ff9a8a;color:#ffe3dc;font:600 12px/1.35 Menlo,monospace;word-break:break-word'; el.onclick = () => el.remove(); document.body.appendChild(el); }
-    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 02 12:05 AM · ' + m; } catch (x) {} }
+    el.textContent = 'Game error (screenshot this for Claude, tap to hide) · build Jan 02 01:13 AM · ' + m; } catch (x) {} }
 function address() { if (S.strokes) window.__golfPlayed = true; try { address0(); } catch (e) { showErr('address', e); try { localStorage.setItem('golf.lastErr', 'address: ' + (e && e.message || e) + ' ' + String(e && e.stack || '').split('\n').slice(1, 3).join(' ').slice(0, 160)); } catch (x) {}
     // (Rhodes, Dec 29: after a shot the picture stayed put with no swing window or stats) whatever went wrong, the
     // address still comes up: the window, the club, the target and the camera on the ball
@@ -5620,6 +5626,8 @@ function pureDrive(s) {
   return 100 * (1 - Math.max(s.early, s.late)) >= 89.5;
 }
 // which recording goes with which shot, and how loud (a softer swing is a softer sound)
+// the smash as the hit sound for a shot that will earn "What a Sock!" or "Slammin' Sammy!"
+function impactSmash(res) { const s = S.lastStrike; if (!s || s.res !== res || !s.bigHit) return false; s.impactSock = true; s.sockSnd = true; playSfx('sock', 1); return true; }
 function shotSound(club, pct, lieName) {
   const v = Math.max(0.35, Math.min(1, 0.35 + 0.65 * pct));
   if (club.kind === 'putter') return playSfx('putt', Math.max(0.25, Math.min(1, 0.3 + 0.9 * pct)));
@@ -5687,7 +5695,7 @@ function hit(shot) {
     S.ball = out; saveSpot(); S.ball = keep; }
   $('#dock').classList.add('hide');
   { const pct = (sh.speed || 0) / (club.full || 1), ln = S.tee ? 'tee' : surfAt(S.ball.x, S.ball.y); S.flight.sndPct = pct;
-    setTimeout(() => { S.pose = 2; if (!shotSound(club, pct, ln)) sound(club.kind === 'putter' ? 'putt' : 'hit'); }, 300); }
+    setTimeout(() => { S.pose = 2; if (impactSmash(res)) return; if (!shotSound(club, pct, ln)) sound(club.kind === 'putter' ? 'putt' : 'hit'); }, 300); }
   goal.on = false;
 }
 // the driving range: each ball flies on its own while you hit the next; the camera stays put behind the mat
@@ -5695,7 +5703,7 @@ function rangeLaunch(res, club, sh) {
   const lie = S.tee ? 'tee' : surfAt(S.ball.x, S.ball.y), f = { res, t: -0.32, club, start: { ...S.ball }, stance: curStance(), tee: S.tee, lie, range: true };
   S.rf.push(f); S.rfLast = f; if (S.rf.length > 14) S.rf.shift();
   const pct = (sh.speed || 0) / (club.full || 1); f.sndPct = pct; S.pose = 1; liveYdOff();
-  setTimeout(() => { S.pose = 2; if (!shotSound(club, pct, lie)) sound(club.kind === 'putter' ? 'putt' : 'hit'); }, 300);
+  setTimeout(() => { S.pose = 2; if (impactSmash(res)) return; if (!shotSound(club, pct, lie)) sound(club.kind === 'putter' ? 'putt' : 'hit'); }, 300);
   setTimeout(() => { if (S.mode === 'address' && !S.swing) S.pose = 0; }, 1400);
 }
 function stepRange(dt) {
@@ -5718,7 +5726,7 @@ function flightPos(f) {
 function replayShot() {
   const s = S.lastStrike; if (!s || !s.res || s.practiceSwing || S.flight || S.replayBack || !['address', 'done', 'wait'].includes(S.mode)) return;
   S.replayBack = { ball: { ...S.ball }, target: { ...S.target }, ctrl: { ...S.ctrl }, clubIdx: S.clubIdx, clubManual: S.clubManual, tee: S.tee, want: S.want, mode: S.mode, plug: S.plug };
-  hideReview(); $('#done').classList.remove('show'); S.tee = s.tee || null; s.sockShown = false; s.sockSnd = false;   // (Jan 1, Rhodes: a replay shows its words and plays the Smash sound again)
+  hideReview(); $('#done').classList.remove('show'); S.tee = s.tee || null; s.sockShown = false; s.sockSnd = false; s.impactSock = false;   // (Jan 1, Rhodes: a replay shows its words and plays the Smash sound again)
   const club = CLUBS[s.clubIdx] || CLUBS[S.clubIdx], res = s.res;
   S.ball = { x: s.from.x, y: s.from.y, z: 0 };
   // (Jan 1, Rhodes: "the replay should set the camera to shot A of the shot being replayed") Shot A is the aim pad tap's
@@ -5729,7 +5737,7 @@ function replayShot() {
   liveYdOff(); S.flight = { res, t: -0.32, club, start: { ...S.ball }, zTarget: Math.max(zMin(), zShot), replay: true, stance: s.stance, tee: s.tee, lie: s.lie };
   S.mode = 'flight'; S.pose = 1; $('#dock').classList.add('hide'); toast('Replay');
   // the same sounds as the real shot: the strike now, the landing, the splash or the cup as it happens
-  setTimeout(() => { S.pose = 2; if (!shotSound(club, s.sndPct != null ? s.sndPct : s.pct || 0.7, s.lie || 'fairway')) sound(club.kind === 'putter' ? 'putt' : 'hit'); }, 300);
+  setTimeout(() => { S.pose = 2; if (s.bigHit) { s.impactSock = true; s.sockSnd = true; playSfx('sock', 1); return; } if (!shotSound(club, s.sndPct != null ? s.sndPct : s.pct || 0.7, s.lie || 'fairway')) sound(club.kind === 'putter' ? 'putt' : 'hit'); }, 300);
   goal.on = false;
 }
 // Redo shot: put everything back the way it was just before the last swing (ball, tee, club, aim, the stroke on the card
@@ -5754,6 +5762,52 @@ function endReplay() {
   $('#dock').classList.remove('hide'); updateLock(); sliderShows.forEach(f => f()); updateClubUI && updateClubUI();
   computeProj(false); frameShot(false); updateHUD(); teeGuard();
 }
+// ---------------- the Locker (Jan 2, Rhodes) ----------------
+// Badges: shots that earn one of the special shot messages. Each one is counted, with when and where, and its replay is
+// kept. ("Good shot!" isn't a badge; birdies and eagles are scores, on the Stats page.) More badges can be added here.
+const BADGES = [
+  { w: 'Striped!', i: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z', d: 'Every number green, at full power' },
+  { w: 'Wizardry!', i: 'M4 20L14 10M13 4v3M17 7h3M15.5 5.5l2-2M18 11l2 1M9 5l1 2', d: 'Stopped close from a long way out' },
+  { w: 'What a Sock!', i: 'M13 2L5 14h6l-1 8 8-12h-6z', d: 'All green and 300 yards or more down the hole' },
+  { w: "Slammin' Sammy!", i: 'M12 21c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-3 3 0-3-1-5-3-7 0 4-5 6-5 11 0 4 3 7 7 7z', d: 'Over 320 yards in the air' },
+  { w: 'Drained it!', i: 'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0', d: 'A putt of 20 feet or more, holed' },
+  { w: 'Great lag!', i: 'M3 17h18M6 17V9M10 17v-5M14 17V7M18 17v-3', d: 'A putt from 40 feet or more, left within 3 feet' } ];
+const BADGE_ALIAS = { 'What a sock!': 'What a Sock!' };
+const BADGE_KEY = 'golf.badges';
+function loadBadges() { try { const o = JSON.parse(localStorage.getItem(BADGE_KEY) || 'null'); return o && o.list ? o : { list: [] }; } catch (e) { return { list: [] }; } }
+function awardBadge(word, s) { const w = BADGE_ALIAS[word] || word; if (!BADGES.some(b => b.w === w) || !s || s.practiceSwing || S.practice) return;
+  s.badgesDone = s.badgesDone || {}; if (s.badgesDone[w]) return; s.badgesDone[w] = 1;   // (a replay of the shot doesn't count it again)
+  const B = loadBadges(), first = !B.list.some(x => x.w === w), club = CLUBS[s.clubIdx] || {}, r = s.res;
+  const d = r && s.from ? Math.hypot(r.rest.x - s.from.x, r.rest.y - s.from.y) : 0, putt = club.kind === 'putter';
+  let rep = null; try { rep = saveReplay({ s, badge: w, silent: true }); } catch (e) {}
+  B.list.unshift({ w, t: Date.now(), course: COURSE_ID, cname: COURSE_NAME, hole: S.hole + 1, club: club.name || club.id || '', dist: putt ? Math.round(d * 3.28084) + ' ft' : Math.round(d / YD) + 'y', rep });
+  B.list = B.list.slice(0, 500); try { localStorage.setItem(BADGE_KEY, JSON.stringify(B)); } catch (e) {}
+  if (first) setTimeout(() => toast(`New badge: ${w} · see it in the Locker`), 1800); }
+const badgeIcon = (b, sz = 26) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${b.i}"/></svg>`;
+let LOCK_TAB = 'badges';
+function openLocker(tab) { if (tab) LOCK_TAB = tab; let el = $('#statsView'); if (!el) { el = document.createElement('div'); el.id = 'statsView'; el.innerHTML = '<div class="tpIn"></div>'; document.body.append(el);
+    el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); }); }
+  $('#mixer').classList.remove('show'); $('#bSound').classList.remove('on'); $('#card').classList.remove('show'); { const rp = $('#repOut'); if (rp) rp.classList.remove('show'); }
+  const fmt = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), B = loadBadges(), reps = loadReps();
+  const tabs = `<div class="lkTabs">${[['badges', 'Badges'], ['stats', 'Stats'], ['replays', 'Replays']].map(([k, l]) => `<button data-tab="${k}" class="${LOCK_TAB === k ? 'on' : ''}" aria-pressed="${LOCK_TAB === k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (LOCK_TAB === 'badges') { const got = BADGES.filter(b => B.list.some(x => x.w === b.w)).length;
+    body = `<div class="tpS">${got} of ${BADGES.length} badges · ${B.list.length} earned in all</div><div class="lkGrid">${BADGES.map(b => { const n = B.list.filter(x => x.w === b.w).length;
+      return `<button class="lkB${n ? '' : ' no'}" data-b="${escH(b.w)}">${n ? badgeIcon(b) : '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}<b>${escH(b.w)}</b><small>${n ? '×' + n : 'not yet'}</small></button>`; }).join('')}</div>
+      <div id="lkDet"><p class="lkHint">Tap a badge to see when and where you earned it, and its replays</p></div>`; }
+  else if (LOCK_TAB === 'stats') body = statsHTML().replace(/<div class="dbtns"><button id="stClose">Done<\/button><\/div>\s*$/, '');
+  else body = reps.length ? `<div class="lkList">${reps.map(e => `<div class="lkR"><div class="t">${e.badge ? `<span class="lkTag">${escH(e.badge)}</span> ` : ''}${escH(e.cname)} · Hole ${e.hole}<br><small>${escH(e.club)} · ${escH(e.dist)}${e.holed ? ' · in the hole' : ''} · ${fmt(e.t)}</small></div><button data-p="${e.id}">Play</button><button class="del" data-d="${e.id}">Delete</button></div>`).join('')}</div>`
+    : '<p class="lkHint">No saved replays yet. Badge shots are saved for you; after any shot, tap Save replay in the shot review.</p>';
+  el.querySelector('.tpIn').innerHTML = `<div class="tpT">Locker</div>${tabs}${body}<div class="dbtns"><button id="stClose">Done</button></div>`;
+  el.classList.add('show'); el.querySelector('.tpIn').scrollTop = 0;
+  el.querySelector('.tpIn').onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'stClose') { el.classList.remove('show'); return; }
+    if (b.dataset.tab) { openLocker(b.dataset.tab); return; }
+    if (b.dataset.b) { const w = b.dataset.b, L = loadBadges().list.filter(x => x.w === w), R = loadReps(), def = BADGES.find(x => x.w === w);
+      el.querySelectorAll('.lkB').forEach(x => x.classList.toggle('sel', x === b));
+      $('#lkDet').innerHTML = `<h5>${escH(w)}</h5><p class="lkHint">${escH(def ? def.d : '')}</p>` + (L.length ? L.slice(0, 40).map(x => `<div class="lkR"><div class="t">${escH(x.cname)} · Hole ${x.hole}<br><small>${escH(x.club)} · ${escH(x.dist)} · ${fmt(x.t)}</small></div>${x.rep && R.some(r => r.id === x.rep) ? `<button data-p="${x.rep}">Play</button>` : ''}</div>`).join('') : '<p class="lkHint">Not earned yet</p>'); return; }
+    if (b.dataset.p) { const e2 = loadReps().find(x => x.id === b.dataset.p); if (e2) { el.classList.remove('show'); playSaved(e2); } return; }
+    if (b.dataset.d) { storeReps(loadReps().filter(x => x.id !== b.dataset.d)); openLocker('replays'); } }; }
 // Saved replays: "Save replay" (beside Replay in the shot review) keeps the shot - where it was hit from, the club,
 // the whole flight and roll - in a list on this phone (the newest 40). Settings > Saved replays > Watch lists them:
 // Play shows it again the same way Replay does (on another course, the game goes there first), Delete drops it.
@@ -5761,12 +5815,15 @@ const REPS_KEY = 'golf.replays';
 function loadReps() { try { return JSON.parse(localStorage.getItem(REPS_KEY) || '[]'); } catch (e) { return []; } }
 function storeReps(L) { for (let n = L.length; n > 0; n--) { try { localStorage.setItem(REPS_KEY, JSON.stringify(L.slice(0, n))); return n; } catch (e) {} } return 0; }
 const r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r2) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, r2(x)])) : v;
-function saveReplay() { const s = S.lastStrike; if (!s || !s.res || s.practiceSwing) { toast('No shot to save'); return; }
+function saveReplay(opt = {}) { const s = opt.s || S.lastStrike; if (!s || !s.res || s.practiceSwing) { if (!opt.silent) toast('No shot to save'); return null; }
   const club = CLUBS[s.clubIdx] || {}, r = s.res, d = Math.hypot(r.rest.x - s.from.x, r.rest.y - s.from.y), putt = club.kind === 'putter';
   const keep = { from: s.from, tee: s.tee || null, clubIdx: s.clubIdx, stance: s.stance, lie: s.lie, sndPct: s.sndPct, pct: s.pct, putt: s.putt,
     res: { path: r.path, landIdx: r.landIdx, rest: r.rest, land: r.land, holed: r.holed, tev: r.tev, hit: r.hit, lost: r.lost } };
   const L = loadReps(), e = { id: Date.now().toString(36), t: Date.now(), course: COURSE_ID, cname: COURSE_NAME, hole: S.hole + 1, club: club.name || club.id || '', dist: putt ? (d * 3.28084).toFixed(d * 3.28 < 10 ? 1 : 0) + ' ft' : Math.round(d / YD) + 'y', holed: !!r.holed, s: r2(JSON.parse(JSON.stringify(keep))) };
-  L.unshift(e); const n = storeReps(L.slice(0, 40)); toast(n ? 'Replay saved' : 'Couldn\u2019t save: the phone\u2019s storage is full'); }
+  if (opt.badge) e.badge = opt.badge;
+  // (Jan 2) badge shots keep their replays (up to 60 of them); the newest 40 other saved shots are kept as before
+  L.unshift(e); const keepL = [...L.filter(x => x.badge).slice(0, 60), ...L.filter(x => !x.badge).slice(0, 40)].sort((p, q) => q.t - p.t);
+  const n = storeReps(keepL); if (!opt.silent) toast(n ? 'Replay saved' : 'Couldn\u2019t save: the phone\u2019s storage is full'); return n ? e.id : null; }
 function playSaved(e) { if (e.course !== COURSE_ID) { try { localStorage.setItem('golf.course', e.course); sessionStorage.setItem('golf.playRep', e.id); sessionStorage.setItem('golf.skipMenu', '1'); markResume && markResume(); } catch (x) {} location.reload(); return; }
   $('#repOut').classList.remove('show'); $('#settings') && $('#settings').classList.remove('show');
   const back = S.lastStrike; S.lastStrike = { ...e.s, practiceSwing: false }; S._repBack = back; replayShot(); if (!S.flight) { S.lastStrike = back; S._repBack = null; toast('Can\u2019t play it right now'); } }
@@ -5776,7 +5833,7 @@ function showReps() { const o = $('#repOut'), L = loadReps(), fmt = t => new Dat
   o.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (ev.target === o || (b && b.classList.contains('rpX'))) { o.classList.remove('show'); return; } if (!b) return;
     const L2 = loadReps(); if (b.dataset.p) { const e = L2.find(x => x.id === b.dataset.p); if (e) playSaved(e); } else if (b.dataset.d) { storeReps(L2.filter(x => x.id !== b.dataset.d)); showReps(); } }; }
 $('#bSaveRep').addEventListener('click', e => { e.stopPropagation(); saveReplay(); });
-$('#bReps').onclick = e => { e.stopPropagation(); showReps(); };
+$('#bReps').onclick = e => { e.stopPropagation(); openLocker('replays'); };   // (Jan 2: saved replays live in the Locker)
 $('#bCoop').onclick = e => { e.stopPropagation(); coopPanel(); };
 const syncBR = () => { $('#brBlur').classList.toggle('cur', BREAK_READ === 'blur'); $('#brSharp').classList.toggle('cur', BREAK_READ === 'sharp'); $('#brOff').classList.toggle('cur', BREAK_READ === 'off'); };
 for (const [id, v] of [['#brBlur', 'blur'], ['#brSharp', 'sharp'], ['#brOff', 'off']]) $(id).onclick = e => { e.stopPropagation(); BREAK_READ = v; const t = Date.now(); try { __lsSet0('golf.breakRead', v); __lsSet0('golf.brT', String(t)); } catch (x) {} savePrefs({ breakRead: v, flow: S.flow, brT: t }); syncBR(); S._coneP = null; wake && wake(); };
@@ -6796,7 +6853,7 @@ function drawStake(k) { blit(STAKE, k.x, k.y, 0); }
 // "What a Sock!": a big gold shout across the screen for a shot carried more than 320 yards
 // (Dec 31, Rhodes: swapped) the big shout for a carry over 320 yards now says "Slammin' Sammy!", and it plays his cheer
 // (Jan 1, Rhodes: the Smash sound goes only with "What a Sock!" and "Slammin' Sammy!")
-function sock() { playSfx('sock', 1); const el = document.createElement('div'); el.textContent = "Slammin' Sammy!";
+function sock() { if (!(S.lastStrike && S.lastStrike.impactSock)) playSfx('sock', 1); const el = document.createElement('div'); el.textContent = "Slammin' Sammy!";
   el.style.cssText = 'position:fixed;left:0;right:0;top:32%;z-index:120;text-align:center;pointer-events:none;font:italic 800 clamp(40px,11vw,74px) Fraunces,Georgia,serif;color:#ffd965;text-shadow:0 3px 0 #6b4a0c,0 0 24px rgba(255,200,80,.55),0 8px 24px rgba(0,0,0,.6);transform:scale(.6) rotate(-6deg);opacity:0;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s ease';
   document.body.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'scale(1) rotate(-6deg)'; }));
   setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'scale(1.15) rotate(-6deg)'; setTimeout(() => el.remove(), 400); }, 2400); }
@@ -8669,7 +8726,7 @@ function showReview(final) {
       // the carry, big, at the top as soon as the shot is struck; the total joins it once the ball has stopped
       // (the live yardage counts up on its own in the corner; once the ball has stopped, the carry joins the stats)
       if (!s.putt && final && car > 0) rows.unshift(`<span class="l">Carry</span> <b>${(car / YD).toFixed(0)}y</b>`);
-      if (!s.putt && final && car / YD > 320 && !s.sockShown) { s.sockShown = true; sock(); }   // (Rhodes, Dec 29: over 320 yards in the air)
+      if (!s.putt && final && car / YD > 320 && !s.sockShown) { s.sockShown = true; sock(); awardBadge("Slammin' Sammy!", s); }   // (Rhodes, Dec 29: over 320 yards in the air)
       if (s.putt && final && tot > 0.05) { const ft = tot * 3.28084; rows.unshift(`<span class="l">Putt</span> <b>${ft < 10 ? ft.toFixed(1) : Math.round(ft)} ft</b>`); } } }   // (putts: how far it rolled, in feet)
   rows.push(row('Pace', 100 * (1 - Math.max(s.early, s.late)), s.early > 0.05 ? 'early · pulled' : s.late > 0.05 ? 'late · pushed' : 'on time'));
   if (s.putt && s.tempo != null) { const t = s.tempo; rows.push(row('Stroke', 100 * (1 - Math.min(1, Math.abs(t - 1) * 3)), Math.abs(t - 1) < 0.01 ? 'smooth' : t > 1 ? `quick · ${Math.round((t - 1) * 100)}% long` : `decelerated · ${Math.round((1 - t) * 100)}% short`)); }
@@ -8685,7 +8742,13 @@ function showReview(final) {
   // that flies dead straight. Putts get no words at all unless they're impressive: a long one holed (20 ft or more) or a
   // long lag (40 ft or more) left within 3 ft. A short chip that ends close isn't anything special: the usual words.
   const [word, gold] = shotWord(s, r, allG, perfect, final);
-  if (word === 'What a Sock!' && !s.sockSnd) { s.sockSnd = true; playSfx('sock', 1); }   // (the Smash sound, with the words)
+  // (Jan 2, Rhodes: "the Smash sound should replace the sound of the drive: a really hard hit ball". Where the ball ends
+  // up is known the moment it's hit, so a shot that will earn "What a Sock!" or "Slammin' Sammy!" is known then too:
+  // the smash is its hit sound, and the words come after with no second smash)
+  if (!final && s.bigHit == null && !s.putt && !s.practiceSwing && r) { const st = s.from, car = st && r.land ? Math.hypot(r.land.x - st.x, r.land.y - st.y) / YD : 0;
+    let w = null; try { w = shotWord(s, r, allG, perfect, true)[0]; } catch (e) {} s.bigHit = car > 320 || w === 'What a Sock!'; }
+  if (word === 'What a Sock!' && !s.sockSnd) { s.sockSnd = true; if (!s.impactSock) playSfx('sock', 1); }
+  if (final && word) awardBadge(word, s);   // (the Smash sound, with the words)
   const RT = $('#revTxt'), key = s.t0 || s.pct + ':' + s.dphi, again = RT.dataset.k === String(key) && RT.dataset.w === String(word); RT.dataset.k = String(key); RT.dataset.w = String(word);
   // (Rhodes: just the words, a little bigger than the stats, no banner; and every stat flashes)
   RT.innerHTML = (word ? `<div class="gsT${gold ? ' st' : ''}">${word}</div>` : '') + rows.map(r => `<div class="r">${r.replace(/<span class="d">· /g, '<span class="d">')}</div>`).join('');
@@ -9251,7 +9314,7 @@ function drawCard() {
     playAgain(); };
   $('#cardClose').onclick = e => { e.stopPropagation(); closeCard(); };
   { const ce = $('#cardEnv'); if (ce) ce.onclick = e => { e.stopPropagation(); closeCard(); midConditions(); }; }
-  { const cs = $('#cardStats'); if (cs) cs.onclick = e => { e.stopPropagation(); closeCard(); openStats(); }; }
+  { const cs = $('#cardStats'); if (cs) cs.onclick = e => { e.stopPropagation(); closeCard(); openLocker('stats'); }; }
   { const pn = $('#pName'); pn.onclick = e => e.stopPropagation(); pn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') pn.blur(); };
     pn.onchange = () => { PLAYER = pn.value.trim() || 'Player'; pn.value = PLAYER; try { localStorage.setItem('golf.player', PLAYER); } catch (e) {} toast('Name on the card: ' + PLAYER); }; }
 }
@@ -9668,7 +9731,7 @@ function coopLeave() { COOP.gen++; clearTimeout(coopPush.t); coopPush.t = null; 
   { const m = document.getElementById('mCoop'); if (m) m.textContent = 'Play together'; }   // (Jan 1, Rhodes: the menu still showed the code after leaving)
   if (was) toast(`Left lobby ${was}`); try { ['golf.coop', 'golf.coopCC', 'golf.coopLastCrs'].forEach(k => localStorage.removeItem(k)); } catch (e) {} wake(); }
 // your state: name, where your ball is, where you're aiming, your card, and your last shot (its flight, thinned out)
-function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 02 12:05 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
+function coopMe() { if (!card.rid) { card.rid = Date.now().toString(36); saveCard(); } return { name: String(PLAYER).slice(0, 24), course: CUR_ID(), cc: COOP.cc, host: !!COOP.host, grp: coopGid(), rid: card.rid, bld: 'Jan 02 01:13 AM', uid: COOP.uid || null, hole: S.hole, x: +(S.ball.x).toFixed(2), y: +(S.ball.y).toFixed(2), range: S.station != null, mode: S.mode,
     tx: S.target ? +S.target.x.toFixed(1) : null, ty: S.target ? +S.target.y.toFixed(1) : null,
     card: HOLES.map((h, i) => card.holes[i] ? card.holes[i].s : null), shot: COOP.shot, t: Date.now(),
     fi: S.flight && !S.flight.replay ? Math.round(S.flight.t * 300) / 10 : null,   // (how far along your ball is, live: the others see it where it really is, even sped up)
@@ -9828,7 +9891,7 @@ function coopPanel() { let el = document.getElementById('coop'); if (!el) { el =
     (COOP.code ? `<div class="cpCode">Lobby code <b>${escH(COOP.code)}</b></div><div class="cpS" style="color:#d9b45a">${(() => { const mem = list.filter(inGrp).map(o => escH(o.name || 'Player')); if (COOP.host) return mem.length ? `You're the host of your group, with ${mem.join(', ')}: your time of day, wind and pins are theirs.` : "You're playing your own round."; const h = coopLead(); return `You're in ${escH(h ? h.name || 'Player' : 'a')}'s group · they set the time of day, wind and pins`; })()}</div><div class="cpS" style="font-size:15px;color:#efe7d4">You're at ${escH(COURSE_NAME)}${PIN ? ' · pin ' + PIN : ''}</div><div class="cpS">Others join with this code, on their own phone, from this game's link.</div>
       <div class="cpS" style="color:#cfc6b0">Live link: <b>${escH(COOP.rState || '…')}</b>${COOP.R ? ` · ${COOP.rPeers || 0} other phone${COOP.rPeers === 1 ? '' : 's'} here` : ''}${COOP.rErr ? ` · <span style="color:#ff9a8a">your moves aren't going out (${escH(COOP.rErr)})</span>` : ''} · Saving: ${COOP.err ? '<span style="color:#e9b75a">view only</span>' : COOP.db ? 'on' : 'off'}</div>
       ${list.length ? '' : `<div class="cpS">${COOP.rPeers ? "Another phone is here but hasn't sent its game yet: ask them to reload and join with the code." : 'Nobody else has joined yet. They need to open this same game (from your share link) and join with the code.'}</div>`}
-      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 02 12:05 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
+      <div class="cpP"><span style="color:#9fe08a">● ${escH(PLAYER)} (you${COOP.host ? ', host' : ''})${PG_TEES && PG_TEES[PG_TEE] ? ' · ' + escH(PG_TEES[PG_TEE].name) + ' tees' : ''}</span>${list.map(o => `<span style="color:#fff"><b style="color:${o.col}">●</b> ${escH(o.name || 'Player')}${o.host ? ' (host)' : ''}${o.bld !== 'Jan 02 01:13 AM' ? ' <span style="color:#ff9a8a">· old version: they need to update</span>' : ''}${o.tees ? ' · ' + escH(o.tees) + ' tees' : ''} · heard ${Math.max(0, Math.round((Date.now() - (o.heard || 0)) / 1000))} s ago${o.course !== CUR_ID() ? ' · at ' + escH(COURSE_LABEL[o.course] || o.course) : o.range ? ' · on the range' : ` · hole ${HOLES[o.hole] ? HOLES[o.hole].n : '?'}`}</span>`).join('')}</div>
       <div class="cpB"><button id="cpGrp">Change group</button><button id="cpLeave">Leave the lobby</button><button id="cpDone">Done</button></div>`
     : `<button id="cpNew" class="cpMain">Create a lobby</button><div class="cpJ"><input id="cpJoin" maxlength="4" placeholder="CODE" autocapitalize="characters" spellcheck="false"><button id="cpGo">Join</button></div>
       <div class="cpS">Everyone plays on their own phone, on this course. You'll see each other's balls and shots, and everyone's scores on the card.</div><div class="cpB"><button id="cpDone">Close</button></div>`) + '</div>';
@@ -9845,10 +9908,10 @@ setTimeout(() => { let c = null; try { c = localStorage.getItem('golf.coop'); } 
 function showMenu() { let el = document.getElementById('menu'); if (!el) { el = document.createElement('div'); el.id = 'menu'; document.body.appendChild(el); }
   const list = MENU_COURSES.filter(id => COURSES.some(c => c[0] === id));
   // (Jan 1, Rhodes) Settings and the game's version on the main menu too
-  el.innerHTML = `<button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 02 12:05 AM</div><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
+  el.innerHTML = `<button class="ib" id="mSet" aria-label="Settings"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="4.2"/><path d="M16 4.5v3.2M16 24.3v3.2M4.5 16h3.2M24.3 16h3.2M7.9 7.9l2.3 2.3M21.8 21.8l2.3 2.3M7.9 24.1l2.3-2.3M21.8 10.2l2.3-2.3"/><circle cx="16" cy="16" r="8.3"/></svg></button><div class="mIn"><div class="mT">Golf</div><div class="mS">Choose a course</div><div class="mVer">Version Jan 02 01:13 AM</div><button class="mNew" id="mLocker">Locker · badges, stats and replays</button><button class="mNew" id="mCoop">${COOP.code ? 'Lobby ' + escH(COOP.code) + ' · pick any course: you\'ll see who\'s where' : 'Play together'}</button><div class="mList">` + list.map(id => { const [, name, sub] = COURSES.find(c => c[0] === id), r = roundAt(id);
     return `<button class="mc" data-c="${id}"><img data-th="${id}" src="${thumbSrc(id)}" alt=""><span class="mcTx"><b>${name}</b><small>${sub}${COURSE_TOWN[id] ? ' · ' + COURSE_TOWN[id] : ''}</small>${r ? `<i>Round in progress · ${r.tot} stroke${r.tot === 1 ? '' : 's'}</i>` : id === COURSE_ID || (id === 'disney' && DS) ? '<i>Last played</i>' : ''}</span></button>`; }).join('') + `</div></div>`;
   el.classList.add('show'); if (COOP.code) coopMenuTags();
-  el.onclick = e => { e.stopPropagation(); if (e.target.closest('#mSet')) { $('#bSound').onclick(); return; } if (e.target.closest('#mCoop')) { coopPanel(); return; } const b = e.target.closest('button[data-c]'); if (b) pickCourse(b.dataset.c); }; }
+  el.onclick = e => { e.stopPropagation(); if (e.target.closest('#mSet')) { $('#bSound').onclick(); return; } if (e.target.closest('#mLocker')) { openLocker('badges'); return; } if (e.target.closest('#mCoop')) { coopPanel(); return; } const b = e.target.closest('button[data-c]'); if (b) pickCourse(b.dataset.c); }; }
 function pickCourse(id0, sub, chosen) {
   let el = document.getElementById('mPick'); if (!el) { el = document.createElement('div'); el.id = 'mPick'; document.body.appendChild(el); }
   // Disney: first, which course (the two side by side, with their pictures); then the tees and the round
@@ -10145,7 +10208,8 @@ for (const [id, k] of [['#gridW', 'gridW'], ['#gridOp', 'gridOp']]) { const el =
 function midConditions() { $('#mixer').classList.remove('show'); $('#bSound').classList.remove('on'); $('#music').classList.remove('show'); $('#bMusic').classList.remove('on'); $('#card').classList.remove('show');
   pickConditions(re => { if (re) reloadFor(todName(ENV_NEXT()) || 'the new conditions'); else { newWind(false); wake(); toast(ENV.wind === 0 ? 'Wind: calm' : 'Wind: ' + Math.round(ENV.wind * 100) + '%'); } }); }
 $('#bEnvMid').onclick = e => { e.stopPropagation(); midConditions(); };
-$('#bStats').onclick = e => { e.stopPropagation(); openStats(); };
+$('#bStats').onclick = e => { e.stopPropagation(); openLocker('stats'); };   // (Jan 2: the stats live in the Locker)
+{ const lb = $('#bLocker'); if (lb) lb.onclick = e => { e.stopPropagation(); openLocker('badges'); }; }
 $('#mxOffline').onclick = e => { e.stopPropagation(); saveMusicOffline(); };
 { const v = $('#bsV'), show = () => { v.textContent = BALL_UP ? '+' + BALL_UP + '%' : 'Real size'; }; show();
   const step = d => e => { e.stopPropagation(); BALL_UP = Math.max(0, Math.min(400, BALL_UP + d)); try { localStorage.setItem('golf.ballUp', String(BALL_UP)); } catch (x) {} show(); wake(); };
@@ -10168,7 +10232,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 // keep in Files or send to yourself; Load a backup puts it back (rounds are added to what's here, nothing is lost).
 // Songs you added yourself aren't in it (too big); they're kept in your account when you're signed in
 { const msg = () => $('#bkMsg');
-  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Golf', made, version: 'Jan 02 12:05 AM', data: o }; };
+  const pack = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('golf.')) o[k] = localStorage.getItem(k); } const dn = new Date(), made = `${dn.getFullYear()}-${String(dn.getMonth() + 1).padStart(2, '0')}-${String(dn.getDate()).padStart(2, '0')}`; return { app: 'Golf', made, version: 'Jan 02 01:13 AM', data: o }; };
   $('#bkOut').onclick = async e => { e.stopPropagation(); const p = pack(), n = Object.keys(p.data).length, d = new Date();
     const name = `Golf backup ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     const file = new File([JSON.stringify(p)], name, { type: 'application/json' });
@@ -10349,12 +10413,15 @@ $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sh
 // pad's tap, a double tap on the course, and the camera bringing you to a new hole all use this same view
 // (Jan 1, Rhodes: "the tap on the aim pad should be where the camera brings you from hole to hole")
 function shotView() { if (!S.ball || !S.target) return; { const r = shotRot(cam.rot); goal.rot = Math.abs(r - cam.rot) > 0.01 ? r : null; } S.userZ = null; TOFF = 0; if (V3D && !EASY3D() && Math.abs(TILT - Math.asin(0.5)) > 0.01) setTilt(Math.asin(0.5)); frameShot(false); wake(); }
-// (Jan 1, Rhodes) double tap on the aim pad: close in on the target, about 45 yards across, facing down the shot
+// (Jan 1, Rhodes) double tap on the aim pad: close in on the target, facing down the shot. (Jan 2: on any shot, sized to
+// the break lines' circle round the landing spot, the same circle for the club, or for the putt's length, that they use)
 function targetView() { const T = S.target; if (!T) return; const r = shotRot(cam.rot);
   const r0 = cam.rot, c0 = RC, s0 = RS; RC = Math.cos(r); RS = Math.sin(r); cam.rot = r;
   try { const info = $('#info').getBoundingClientRect(), dock = $('#dock');
     const top = info.bottom, bot = S.mode === 'address' && !dock.classList.contains('hide') ? (ARC.on ? $('#clubRow').getBoundingClientRect().top - 32 : dock.getBoundingClientRect().top) : H;
-    const cy = (top + bot) / 2, z = Math.max(zMin(), Math.min(zUser(), W / (45 * YD)));
+    const club = CLUBS[S.clubIdx] || {}, putt = club.kind === 'putter', d = S.ball ? Math.hypot(T.x - S.ball.x, T.y - S.ball.y) : 0;
+    const rad = putt ? 0.25 + d * 0.025 : 1.2 + (club.carry || 0) * YD * 0.03, R = rad * 2.2;   // (the break lines' circle: drawGreen... flowLines R1)
+    const cy = (top + bot) / 2, z = Math.max(zMin(), Math.min(zUser(), (W * 0.92) / (2 * R), (bot - top) * 0.92 / (2 * R * ISO)));
     const keep = { x: cam.x, y: cam.y, z: cam.z }; const g = offsetPt(T.x, T.y, 0, -(cy - H / 2), z); cam.z = z; cam.x = g.x; cam.y = g.y;
     for (let k = 0; k < 4; k++) { const [sx, sy] = w2s(T.x, T.y, gridLift(T.x, T.y)), ex = sx - W / 2, ey = sy - cy; if (Math.abs(ex) + Math.abs(ey) < 0.5) break; camBy(ex, ey); }
     goal.x = cam.x; goal.y = cam.y; goal.z = z; goal.on = true; cam.x = keep.x; cam.y = keep.y; cam.z = keep.z;
@@ -10750,12 +10817,12 @@ glc.addEventListener('webglcontextrestored', () => { try { const t = +localStora
   const bt = document.getElementById('boot'); if (bt) requestAnimationFrame(() => requestAnimationFrame(() => { bt.classList.add('off'); setTimeout(() => bt.remove(), 450); })); }
 addEventListener('error', e => { try { localStorage.setItem('golf.lastErr', String(e.message || e.error || '').slice(0, 200) + (e.lineno ? ' @' + e.lineno : '')); } catch (x) {} if (e.message && !/ResizeObserver|Script error/.test(e.message)) showErr('line ' + (e.lineno || '?'), e.error || e.message); });
 addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.name === 'NotAllowedError') return; if (r && r.stack && /game|index/.test(r.stack)) showErr('promise', r); });
-window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), targetView: () => targetView(), goal, applyPin, coopPush, get PIN() { return PIN; }, get COOP() { return COOP; }, get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
+window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL_EL.paused ? 'paused' : 'playing') : 'none', melOk: !!audioUnlock.melOk, sounds: Object.keys(SFX.buf).length }), prefsDbg: () => JSON.stringify({ P: PREFS && { grid: PREFS.grid, gridW: PREFS.gridW, layout: PREFS.layout, gridT: PREFS.gridT }, T: PREF_TOUCHED, played: playedSinceLoad, hasDoc: !!prefsDoc }), bridges: () => BRIDGES.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.l)]), trainOn: () => !!(GROUND.o3 && GROUND.o3.trainNear(TRAIN_VIEW)), treesHit, holes: () => ({ HOLES, ALLH, surfAt, BUILDS, TREES, world: COURSE.world, o3: GROUND.o3 }), showHome: typeof showHome !== "undefined" ? showHome : null, dbg: f => f({ shotRot, shotView: () => shotView(), targetView: () => targetView(), goal, awardBadge, openLocker, loadBadges, applyPin, coopPush, get PIN() { return PIN; }, get COOP() { return COOP; }, get goalRot() { return goal.rot; }, get TRANSon() { return !!TRANS; }, get SWING_SK() { return SWING_SK; }, roundInfo, roundCond, showFinal, get card() { return card; }, ARC, HG, TREES, BUILDS, goal, occGround, computeProj, env, SHOTS, liftAt, slopeAt, w2s, s2w, nativeAt: typeof nativeAt !== "undefined" ? nativeAt : null, ell, address, updateHUD, card, PHYS, env, cam, S, lieLP, CLUBS, onPath, BRIDGES, onBridge, surfAt, physSurf, heightAt, heightAt0, liftAt0, camLift, showFinal, rawH, pgBase, get card() { return card; }, startHole, shortBank, HOLES, setRot, shotWord, frameShot, ALLH, auPathDist, teeDist, RD, SHOTS, PHYS, CLUBS, paintSurf, CART, AUP, cartDist, PG_RANGE: () => PG_RANGE, hit, setTargetWorld, requestProj, computeProj, PRACTICE: typeof PRACTICE !== "undefined" ? PRACTICE : null, pracSurf: typeof pracSurf !== "undefined" ? pracSurf : null, inBuilding: typeof inBuilding !== 'undefined' ? inBuilding : null, roadAt: typeof roadAt !== 'undefined' ? roadAt : null, PG_COURSE: () => PG_COURSE, s2w, w2s2: w2s, COURSE: () => COURSE, zMin: () => zMin(), camD: () => camD(), clampCam: () => clampCam() }), IM, openMap, SFX, MUSIC, get PGI() { return { name: COURSE_NAME, tees: PG ? PG_TEE : null, card: HOLES.map((h, i) => PG ? pgYards(PG_TEE, i) : 0), LG: [LGmin, LGmax], stakes: STAKES.length, hg: [HG.nx, HG.ny] }; }, mergeCards, grassFX, FXL, get card() { return card; }, BIRDS, MUSIC, replayShot, startHole, SHOTS, calm, CLUBS, golfer3D, golferSpec, SFX, get AC() { return AC; }, PTREE, FAR, render, GROUND, painter, artColor, setRot, w2s, s2w, get detail() { return GROUND.detail; }, zMax, heightAt, slopeAt, HOLES, startHole, get shown() { return shown; }, strike, get geo() { return S.geo; }, S, cam, goal, hit, COURSE, surfAt, address, TREES, requestProj, frameShot, setTargetWorld };
 }
 // (Dec 29) the build and the screen sizes the game sees, at the bottom of the settings, so a photo of it tells what's running
 { const fill = () => { const el = document.getElementById('vpInfo'), v = window.GOLF_VP, fv = document.getElementById('fitV');
     if (fv) fv.textContent = v && v.extra ? (v.extra > 0 ? '+' : '') + v.extra : 'Auto';
-    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 02 12:05 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
+    if (!el) return; let le = ''; try { le = localStorage.getItem('golf.lastErr') || ''; } catch (e) {} el.textContent = 'Build Jan 02 01:13 AM' + (le ? ' · last error: ' + le.slice(0, 120) : '') + (v ? ` · screen ${v.sw}×${v.sh} · window ${v.iw}×${v.ih} · vh ${v.vh} lvh ${v.lvh} dvh ${v.dvh} · outer ${v.oh} · vv ${v.vv} · safe ${v.st}/${v.sb} · page ${v.H}${v.extra ? ' (' + (v.extra > 0 ? '+' : '') + v.extra + ')' : ''}` : ''); };
   const m = document.getElementById('mixer'); if (m) new MutationObserver(fill).observe(m, { attributes: true, attributeFilter: ['class'] }); fill();
   const step = d => e => { e.stopPropagation(); if (window.GOLF_FIT) { const x = window.GOLF_FIT(d); toast(x ? (x > 0 ? `Screen stretched ${x} points` : `Screen shrunk ${-x} points`) : 'Screen fit: automatic'); } fill(); };
   const up = document.getElementById('fitUp'), dn = document.getElementById('fitDn'), fv = document.getElementById('fitV');
@@ -10768,10 +10835,10 @@ window.__golf = { audio: () => ({ ac: AC ? AC.state : 'none', mel: MEL_EL ? (MEL
   if (b) b.onclick = async e => { e.stopPropagation(); msg.textContent = 'Checking…';
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); const t = r.ok ? await r.text() : ''; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(t);
       if (!m) { msg.textContent = /github\.io$/.test(location.hostname) ? "Couldn't reach the website. Check your connection and try again." : 'This copy updates itself.'; return; }
-      if (m[1] === 'Jan 02 12:05 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
+      if (m[1] === 'Jan 02 01:13 AM') { msg.textContent = "You have the newest version (" + m[1] + ")"; return; }
       msg.textContent = 'Updating to ' + m[1] + '…'; try { markResume(); sessionStorage.setItem('golf.skipMenu', '1'); } catch (x) {}
       setTimeout(() => location.replace(location.pathname + '?v=' + Date.now()), 300); } catch (x) { msg.textContent = "Couldn't reach the website. Check your connection and try again."; } }; }
-{ const mine = 'Jan 02 12:05 AM';
+{ const mine = 'Jan 02 01:13 AM';
   const chk = async () => { if (!/github\.io$/.test(location.hostname)) return; if (S.flight || S.swing) return;
     try { const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /([A-Z][a-z]{2} \d\d \d\d:\d\d [AP]M)/.exec(await r.text());   /* (a tiny file with the newest build's time: the whole 9 MB page used to be fetched just to read it) */
       const tm = s => { const m = /([A-Z][a-z]{2}) (\d\d) (\d\d):(\d\d) ([AP])M/.exec(s || ''); if (!m) return 0; let mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; if (mo < 6) mo += 12; return (((mo * 31 + +m[2]) * 24 + (+m[3] % 12) + (m[5] === 'P' ? 12 : 0)) * 60) + +m[4]; };   /* (worked out by hand: the iPhone's own date reading didn't understand the build time, so it never updated) */
